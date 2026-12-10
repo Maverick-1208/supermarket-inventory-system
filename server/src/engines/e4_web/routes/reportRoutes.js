@@ -38,9 +38,36 @@ router.get('/summary', authenticateToken, async (req, res) => {
             FROM sale
         `);
 
-        // Low stock count via DSA evaluation
+        // Low stock count & stock health breakdown via DSA evaluation
         const allProducts = await query(`SELECT product_id, name, stock_quantity, reorder_level FROM product WHERE is_active = 1`);
         const lowStockItems = DsaSearchEngine.identifyLowStock(allProducts);
+        const outOfStockCount = allProducts.filter(p => Number(p.stock_quantity) === 0).length;
+        const lowOnlyCount = lowStockItems.length - outOfStockCount;
+        const sufficientCount = allProducts.length - lowStockItems.length;
+
+        // Category-wise inventory valuation & stock units
+        const categoryInventory = await query(`
+            SELECT c.category_name,
+                   COUNT(p.product_id) AS product_count,
+                   COALESCE(SUM(p.stock_quantity), 0) AS total_units,
+                   COALESCE(SUM(p.stock_quantity * p.selling_price), 0) AS total_valuation
+            FROM category c
+            LEFT JOIN product p ON c.category_id = p.category_id AND p.is_active = 1
+            GROUP BY c.category_id, c.category_name
+            ORDER BY total_valuation DESC
+        `);
+
+        // Category-wise sales revenue
+        const salesByCategory = await query(`
+            SELECT c.category_name,
+                   COALESCE(SUM(s.quantity_sold * s.selling_price), 0) AS revenue,
+                   COALESCE(SUM(s.quantity_sold), 0) AS units_sold
+            FROM sale s
+            JOIN product p ON s.product_id = p.product_id
+            JOIN category c ON p.category_id = c.category_id
+            GROUP BY c.category_id, c.category_name
+            ORDER BY revenue DESC
+        `);
 
         // Recent purchases
         const recentPurchases = await query(`
@@ -74,8 +101,15 @@ router.get('/summary', authenticateToken, async (req, res) => {
                 totalSalesCount: saleStats.total_sales_count,
                 totalBillsCount: saleStats.total_bills_count,
                 totalSalesRevenue: Number(Number(saleStats.total_sales_revenue).toFixed(2)),
-                lowStockCount: lowStockItems.length
+                lowStockCount: lowStockItems.length,
+                stockHealth: {
+                    sufficient: sufficientCount,
+                    lowStock: lowOnlyCount,
+                    outOfStock: outOfStockCount
+                }
             },
+            categoryInventory,
+            salesByCategory,
             recentPurchases,
             recentSales
         });

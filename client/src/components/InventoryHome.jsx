@@ -14,11 +14,12 @@ import {
   Tag,
   Trash2
 } from 'lucide-react';
+import SidebarLayout from './SidebarLayout';
 import { api } from '../services/api';
 
 const getTodayDate = () => new Date().toISOString().slice(0, 10);
 
-export default function InventoryHome({ currentUser }) {
+export default function InventoryHome({ currentUser, onLogout }) {
   const [activeTab, setActiveTab] = useState('low-stock'); // 'low-stock', 'products', 'categories', 'purchases'
   
   // Data states
@@ -229,30 +230,31 @@ export default function InventoryHome({ currentUser }) {
     return matchesSearch && matchesCategory;
   });
 
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-      {/* Top Banner */}
-      <div style={{
-        background: '#ffffff',
-        border: '1px solid #e2e8f0',
-        borderRadius: 12,
-        padding: '16px 20px',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        flexWrap: 'wrap',
-        gap: 16
-      }}>
-        <div>
-          <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: '#0f172a' }}>
-            Inventory & Replenishment Desk
-          </h2>
-          <p style={{ fontSize: '0.825rem', color: '#64748b' }}>
-            Logged in as <strong>{currentUser.username}</strong> | Manage catalog, monitor reorder levels, and record supplier purchases.
-          </p>
-        </div>
+  const navItems = [
+    { key: 'low-stock', label: 'Low-Stock Alerts', icon: <AlertTriangle size={18} />, badge: lowStockList.length },
+    { key: 'products', label: 'Product Catalog', icon: <Package size={18} /> },
+    { key: 'categories', label: 'Category Management', icon: <Tag size={18} /> },
+    { key: 'purchases', label: 'Purchase History', icon: <Truck size={18} /> }
+  ];
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+  const pageTitles = {
+    'low-stock': { title: 'Low-Stock & Reorder Alerts', sub: 'Products at or below their minimum stock threshold' },
+    'products': { title: 'Product Catalog', sub: 'Search, filter, add, edit, or deactivate store products' },
+    'categories': { title: 'Category Management', sub: 'Organize supermarket inventory into product categories' },
+    'purchases': { title: 'Purchase History', sub: 'All recorded supplier deliveries and stock-in entries' }
+  };
+
+  return (
+    <SidebarLayout
+      currentUser={currentUser}
+      onLogout={onLogout}
+      navItems={navItems}
+      activeKey={activeTab}
+      onSelectNav={setActiveTab}
+      pageTitle={pageTitles[activeTab]?.title}
+      pageSubtitle={pageTitles[activeTab]?.sub}
+      headerActions={
+        <>
           <button
             onClick={() => {
               setModalError('');
@@ -269,7 +271,7 @@ export default function InventoryHome({ currentUser }) {
             className="btn btn-primary btn-sm"
           >
             <Truck size={15} />
-            <span>Record Received Purchase</span>
+            <span>Record Purchase</span>
           </button>
 
           <button
@@ -296,11 +298,12 @@ export default function InventoryHome({ currentUser }) {
             <RefreshCw size={14} className={loading ? 'spin' : ''} />
             <span>Refresh</span>
           </button>
-        </div>
-      </div>
-
+        </>
+      }
+    >
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
       {/* KPI Overview Grid */}
-      <div className="kpi-grid">
+      <div className="kpi-grid" style={{ marginBottom: 0 }}>
         <div className="kpi-card">
           <div className="kpi-icon" style={{ background: '#eff6ff', color: '#2563eb' }}>
             <Package size={24} />
@@ -377,46 +380,8 @@ export default function InventoryHome({ currentUser }) {
         </div>
       )}
 
-      {/* Interactive Tabs */}
+      {/* Active View Card */}
       <div className="card" style={{ padding: 20 }}>
-        <div className="tabs-nav">
-          <button
-            onClick={() => setActiveTab('low-stock')}
-            className={`tab-btn ${activeTab === 'low-stock' ? 'active' : ''}`}
-          >
-            <AlertTriangle size={16} />
-            <span>Low-Stock Alerts</span>
-            {lowStockList.length > 0 && (
-              <span className="badge badge-low-stock" style={{ padding: '1px 6px', fontSize: '0.7rem' }}>
-                {lowStockList.length}
-              </span>
-            )}
-          </button>
-
-          <button
-            onClick={() => setActiveTab('products')}
-            className={`tab-btn ${activeTab === 'products' ? 'active' : ''}`}
-          >
-            <Package size={16} />
-            <span>Product Catalog</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('categories')}
-            className={`tab-btn ${activeTab === 'categories' ? 'active' : ''}`}
-          >
-            <Tag size={16} />
-            <span>Category Management</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('purchases')}
-            className={`tab-btn ${activeTab === 'purchases' ? 'active' : ''}`}
-          >
-            <Truck size={16} />
-            <span>Purchase History</span>
-          </button>
-        </div>
 
         {/* TAB 1: LOW-STOCK ALERTS */}
         {activeTab === 'low-stock' && (
@@ -1119,5 +1084,6 @@ export default function InventoryHome({ currentUser }) {
         </div>
       )}
     </div>
+    </SidebarLayout>
   );
 }

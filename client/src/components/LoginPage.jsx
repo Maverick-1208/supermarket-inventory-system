@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Store, Lock, User, LogIn, AlertCircle, Eye, EyeOff, Shield } from 'lucide-react';
+import { Store, AlertCircle, Eye, EyeOff, ArrowRight, ShoppingBag, PackageCheck, BarChart2 } from 'lucide-react';
 import { api } from '../services/api';
 
 export default function LoginPage({ onLoginSuccess }) {
@@ -33,60 +33,136 @@ export default function LoginPage({ onLoginSuccess }) {
   };
 
   return (
-    <div style={{
-      minHeight: '100vh',
-      display: 'flex',
-      flexDirection: 'column',
-      justifyContent: 'center',
-      alignItems: 'center',
-      background: 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)',
-      padding: '24px'
-    }}>
-      <div style={{
-        width: '100%',
-        maxWidth: '440px',
-        background: '#ffffff',
-        borderRadius: '16px',
-        boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
-        border: '1px solid #e2e8f0',
-        overflow: 'hidden'
-      }}>
-        {/* Header Banner */}
-        <div style={{
-          background: 'linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%)',
-          color: '#ffffff',
-          padding: '32px 24px',
-          textAlign: 'center'
-        }}>
+    <div className="login-split">
+      {/* Left Brand / Store Operations Panel */}
+      <div className="login-brand-panel">
+        {/* Top Wordmark */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <div style={{
-            width: 56,
-            height: 56,
-            borderRadius: '12px',
-            background: 'rgba(255, 255, 255, 0.2)',
+            width: 40,
+            height: 40,
+            borderRadius: 10,
+            background: '#10b981',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            margin: '0 auto 16px',
-            boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
+            color: '#052e16'
           }}>
-            <Store size={32} />
+            <Store size={22} strokeWidth={2.2} />
           </div>
-          <h2 style={{ fontSize: '1.45rem', fontWeight: 700, letterSpacing: '-0.02em', marginBottom: 4 }}>
-            SmartMarket
-          </h2>
-          <p style={{ fontSize: '0.85rem', opacity: 0.9 }}>
-            Supermarket Inventory & Replenishment Portal
-          </p>
+          <div>
+            <div style={{ fontSize: '1.15rem', fontWeight: 700, letterSpacing: '-0.02em', color: '#ffffff' }}>
+              FreshMart
+            </div>
+            <div style={{ fontSize: '0.72rem', color: '#94a3b8', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
+              Retail Operations Suite
+            </div>
+          </div>
         </div>
 
-        {/* Login Form */}
-        <div style={{ padding: '32px 28px' }}>
-          <div style={{ marginBottom: 22 }}>
-            <h3 style={{ fontSize: '1.1rem', fontWeight: 600, color: '#0f172a', marginBottom: 4 }}>
+        {/* Middle Operational Summary */}
+        <div style={{ maxWidth: 440, margin: '48px 0' }}>
+          <h1 style={{
+            fontSize: '2.15rem',
+            fontWeight: 700,
+            lineHeight: 1.2,
+            letterSpacing: '-0.03em',
+            color: '#f8fafc',
+            marginBottom: 16
+          }}>
+            Point of Sale, Stock &amp; Replenishment in One Place.
+          </h1>
+          <p style={{ fontSize: '0.95rem', color: '#94a3b8', lineHeight: 1.65, marginBottom: 32 }}>
+            Manage daily counter billing, track supplier deliveries, and keep shelves stocked across every department.
+          </p>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 14,
+              padding: '12px 14px',
+              borderRadius: 10,
+              background: 'rgba(255, 255, 255, 0.04)',
+              border: '1px solid rgba(255, 255, 255, 0.08)'
+            }}>
+              <ShoppingBag size={18} color="#34d399" style={{ flexShrink: 0 }} />
+              <div>
+                <div style={{ fontSize: '0.86rem', fontWeight: 600, color: '#e2e8f0' }}>Checkout &amp; Billing</div>
+                <div style={{ fontSize: '0.78rem', color: '#94a3b8' }}>Live stock validation, multi-item bills &amp; instant receipts</div>
+              </div>
+            </div>
+
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 14,
+              padding: '12px 14px',
+              borderRadius: 10,
+              background: 'rgba(255, 255, 255, 0.04)',
+              border: '1px solid rgba(255, 255, 255, 0.08)'
+            }}>
+              <PackageCheck size={18} color="#34d399" style={{ flexShrink: 0 }} />
+              <div>
+                <div style={{ fontSize: '0.86rem', fontWeight: 600, color: '#e2e8f0' }}>Inventory &amp; Replenishment</div>
+                <div style={{ fontSize: '0.78rem', color: '#94a3b8' }}>Reorder alerts, supplier purchase entries &amp; catalog control</div>
+              </div>
+            </div>
+
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 14,
+              padding: '12px 14px',
+              borderRadius: 10,
+              background: 'rgba(255, 255, 255, 0.04)',
+              border: '1px solid rgba(255, 255, 255, 0.08)'
+            }}>
+              <BarChart2 size={18} color="#34d399" style={{ flexShrink: 0 }} />
+              <div>
+                <div style={{ fontSize: '0.86rem', fontWeight: 600, color: '#e2e8f0' }}>Branch Reporting</div>
+                <div style={{ fontSize: '0.78rem', color: '#94a3b8' }}>Stock valuation, sales revenue &amp; purchase history</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom Store Meta */}
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          paddingTop: 20,
+          borderTop: '1px solid rgba(255, 255, 255, 0.1)',
+          fontSize: '0.78rem',
+          color: '#64748b'
+        }}>
+          <span>FreshMart Main Branch</span>
+          <span>Staff Terminal</span>
+        </div>
+      </div>
+
+      {/* Right Sign-In Panel */}
+      <div className="login-form-panel">
+        <div style={{ width: '100%', maxWidth: 380 }}>
+          {/* Mobile-only compact brand header */}
+          <div className="login-mobile-brand">
+            <Store size={22} color="#059669" />
+            <span style={{ fontWeight: 700, fontSize: '1.15rem', color: '#0f172a' }}>FreshMart</span>
+          </div>
+
+          <div style={{ marginBottom: 28 }}>
+            <h2 style={{
+              fontSize: '1.6rem',
+              fontWeight: 700,
+              letterSpacing: '-0.025em',
+              color: '#0f172a',
+              marginBottom: 6
+            }}>
               Staff Sign In
-            </h3>
-            <p style={{ fontSize: '0.82rem', color: '#64748b' }}>
-              Sign in with your assigned staff account to access your workspace.
+            </h2>
+            <p style={{ fontSize: '0.88rem', color: '#64748b' }}>
+              Enter your store credentials to open your workstation.
             </p>
           </div>
 
@@ -94,53 +170,49 @@ export default function LoginPage({ onLoginSuccess }) {
             <div style={{
               background: '#fef2f2',
               border: '1px solid #fecaca',
-              color: '#dc2626',
-              padding: '12px 14px',
-              borderRadius: '8px',
+              color: '#b91c1c',
+              padding: '11px 14px',
+              borderRadius: 8,
               fontSize: '0.85rem',
               display: 'flex',
               alignItems: 'center',
               gap: 8,
               marginBottom: 20
             }}>
-              <AlertCircle size={18} style={{ flexShrink: 0 }} />
+              <AlertCircle size={17} style={{ flexShrink: 0 }} />
               <span>{error}</span>
             </div>
           )}
 
           <form onSubmit={handleLogin}>
-            <div className="form-group">
-              <label htmlFor="staff-username">Staff Username</label>
-              <div style={{ position: 'relative' }}>
-                <span style={{ position: 'absolute', left: 12, top: 11, color: '#94a3b8' }}>
-                  <User size={18} />
-                </span>
-                <input
-                  id="staff-username"
-                  type="text"
-                  autoComplete="username"
-                  className="form-control"
-                  style={{ paddingLeft: 40 }}
-                  placeholder="Enter your staff username"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  disabled={loading}
-                />
-              </div>
+            <div className="form-group" style={{ marginBottom: 18 }}>
+              <label htmlFor="staff-username" style={{ fontSize: '0.84rem', fontWeight: 600, color: '#1e293b' }}>
+                Username
+              </label>
+              <input
+                id="staff-username"
+                type="text"
+                autoComplete="username"
+                className="form-control"
+                style={{ padding: '11px 14px', fontSize: '0.94rem', borderRadius: 8 }}
+                placeholder="e.g. cashier"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                disabled={loading}
+              />
             </div>
 
             <div className="form-group" style={{ marginBottom: 24 }}>
-              <label htmlFor="staff-password">Password</label>
+              <label htmlFor="staff-password" style={{ fontSize: '0.84rem', fontWeight: 600, color: '#1e293b' }}>
+                Password
+              </label>
               <div style={{ position: 'relative' }}>
-                <span style={{ position: 'absolute', left: 12, top: 11, color: '#94a3b8' }}>
-                  <Lock size={18} />
-                </span>
                 <input
                   id="staff-password"
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
                   className="form-control"
-                  style={{ paddingLeft: 40, paddingRight: 42 }}
+                  style={{ padding: '11px 42px 11px 14px', fontSize: '0.94rem', borderRadius: 8 }}
                   placeholder="Enter your password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -151,8 +223,8 @@ export default function LoginPage({ onLoginSuccess }) {
                   onClick={() => setShowPassword((prev) => !prev)}
                   style={{
                     position: 'absolute',
-                    right: 10,
-                    top: 10,
+                    right: 12,
+                    top: 11,
                     color: '#64748b',
                     padding: 2
                   }}
@@ -165,34 +237,36 @@ export default function LoginPage({ onLoginSuccess }) {
 
             <button
               type="submit"
-              className="btn btn-primary"
-              style={{ width: '100%', padding: '12px', fontSize: '0.95rem', fontWeight: 600 }}
               disabled={loading}
+              style={{
+                width: '100%',
+                padding: '12px 16px',
+                fontSize: '0.95rem',
+                fontWeight: 600,
+                borderRadius: 8,
+                background: '#0f172a',
+                color: '#ffffff',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 8,
+                opacity: loading ? 0.7 : 1
+              }}
             >
-              {loading ? 'Signing in...' : (
-                <>
-                  <LogIn size={18} />
-                  <span>Sign In</span>
-                </>
-              )}
+              <span>{loading ? 'Signing in...' : 'Sign in'}</span>
+              {!loading && <ArrowRight size={17} />}
             </button>
           </form>
-        </div>
 
-        {/* Footer */}
-        <div style={{
-          background: '#f8fafc',
-          borderTop: '1px solid #e2e8f0',
-          padding: '14px 20px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 6,
-          fontSize: '0.75rem',
-          color: '#64748b'
-        }}>
-          <Shield size={14} color="#64748b" />
-          <span>Authorized Supermarket Staff Only • Role-Based Access Control</span>
+          <p style={{
+            marginTop: 28,
+            paddingTop: 20,
+            borderTop: '1px solid #f1f5f9',
+            fontSize: '0.78rem',
+            color: '#94a3b8'
+          }}>
+            Access is restricted to authorized FreshMart staff. Contact your Store Manager if you need account access.
+          </p>
         </div>
       </div>
     </div>

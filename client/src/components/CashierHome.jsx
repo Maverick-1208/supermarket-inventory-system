@@ -10,12 +10,13 @@ import {
   Receipt, 
   Printer, 
   RefreshCw,
-  Clock,
-  Sparkles
+  Clock
 } from 'lucide-react';
+import SidebarLayout from './SidebarLayout';
 import { api } from '../services/api';
 
-export default function CashierHome({ currentUser }) {
+export default function CashierHome({ currentUser, onLogout }) {
+  const [activeTab, setActiveTab] = useState('pos');
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -156,36 +157,33 @@ export default function CashierHome({ currentUser }) {
     }
   };
 
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-      {/* Top Banner / Cashier Stats */}
-      <div style={{
-        background: '#ffffff',
-        border: '1px solid #e2e8f0',
-        borderRadius: 12,
-        padding: '16px 20px',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        flexWrap: 'wrap',
-        gap: 16
-      }}>
-        <div>
-          <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: '#0f172a' }}>
-            Cashier Billing & POS Counter
-          </h2>
-          <p style={{ fontSize: '0.825rem', color: '#64748b' }}>
-            Logged in as <strong>{currentUser.username}</strong> | Real-time stock validation and overselling prevention active.
-          </p>
-        </div>
+  const navItems = [
+    { key: 'pos', label: 'POS Billing Counter', icon: <ShoppingCart size={18} />, badge: cart.length },
+    { key: 'history', label: 'Recent Shift Sales', icon: <Clock size={18} /> }
+  ];
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <button onClick={() => { loadProducts(); loadRecentSales(); }} className="btn btn-outline btn-sm">
-            <RefreshCw size={14} className={loading ? 'spin' : ''} />
-            <span>Refresh Inventory</span>
-          </button>
-        </div>
-      </div>
+  const pageTitles = {
+    pos: { title: 'POS Billing Counter', sub: 'Search products, build customer bills, and print receipts' },
+    history: { title: 'Recent Shift Sales', sub: 'Completed checkout bills and line items' }
+  };
+
+  return (
+    <SidebarLayout
+      currentUser={currentUser}
+      onLogout={onLogout}
+      navItems={navItems}
+      activeKey={activeTab}
+      onSelectNav={setActiveTab}
+      pageTitle={pageTitles[activeTab]?.title}
+      pageSubtitle={pageTitles[activeTab]?.sub}
+      headerActions={
+        <button onClick={() => { loadProducts(); loadRecentSales(); }} className="btn btn-outline btn-sm">
+          <RefreshCw size={14} className={loading ? 'spin' : ''} />
+          <span>Refresh Inventory</span>
+        </button>
+      }
+    >
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
 
       {/* Alerts */}
       {errorMsg && (
@@ -223,6 +221,7 @@ export default function CashierHome({ currentUser }) {
       )}
 
       {/* Main Grid: Left = Product Search & Catalog, Right = Active Bill Cart */}
+      {activeTab === 'pos' && (
       <div className="pos-grid">
         {/* Left Column: Product Search & Catalog Grid */}
         <div className="card" style={{ padding: 20 }}>
@@ -483,6 +482,7 @@ export default function CashierHome({ currentUser }) {
           )}
         </div>
       </div>
+      )}
 
       {/* Bill Receipt Modal (When sale is completed) */}
       {lastBill && (
@@ -497,8 +497,8 @@ export default function CashierHome({ currentUser }) {
             </div>
             <div className="modal-body" style={{ fontFamily: 'monospace' }}>
               <div style={{ textAlign: 'center', marginBottom: 16 }}>
-                <h4 style={{ fontSize: '1.2rem', fontWeight: 700 }}>SMARTMARKET SUPERMARKET</h4>
-                <p style={{ fontSize: '0.8rem', color: '#64748b' }}>Branch: Central Supermarket Store #1</p>
+                <h4 style={{ fontSize: '1.2rem', fontWeight: 700 }}>FRESHMART SUPERMARKET</h4>
+                <p style={{ fontSize: '0.8rem', color: '#64748b' }}>Main Store #01</p>
                 <p style={{ fontSize: '0.8rem', color: '#64748b' }}>Date: {new Date().toLocaleString()}</p>
                 <div style={{
                   background: '#ecfdf5',
@@ -563,6 +563,7 @@ export default function CashierHome({ currentUser }) {
       )}
 
       {/* Recent Completed Bills by Cashier */}
+      {activeTab === 'history' && (
       <div className="card" style={{ padding: 20 }}>
         <h3 style={{ fontSize: '1rem', fontWeight: 600, color: '#0f172a', marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
           <Clock size={18} color="#64748b" />
@@ -581,7 +582,7 @@ export default function CashierHome({ currentUser }) {
               </tr>
             </thead>
             <tbody>
-              {recentSales.slice(0, 6).map((s) => (
+              {recentSales.map((s) => (
                 <tr key={s.sale_id}>
                   <td style={{ fontFamily: 'monospace', fontWeight: 600, color: '#2563eb' }}>{s.bill_reference}</td>
                   <td>{s.product_name}</td>
@@ -595,6 +596,8 @@ export default function CashierHome({ currentUser }) {
           </table>
         </div>
       </div>
+      )}
     </div>
+    </SidebarLayout>
   );
 }

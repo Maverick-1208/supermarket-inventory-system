@@ -8,18 +8,26 @@ import {
   TrendingUp, 
   FileText, 
   RefreshCw, 
-  ShieldCheck, 
   Layers, 
   Download,
   AlertCircle,
   Calendar,
   CheckCircle
 } from 'lucide-react';
+import SidebarLayout from './SidebarLayout';
+import { DonutChart, HorizontalBarChart } from './Charts';
 import { api } from '../services/api';
 
-export default function ManagerHome({ currentUser }) {
-  const [activeTab, setActiveTab] = useState('overview'); // 'overview', 'inventory-report', 'low-stock-report', 'sales-report', 'purchase-report'
+const CATEGORY_COLORS = [
+  '#2563eb', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899',
+  '#06b6d4', '#f97316', '#6366f1', '#14b8a6', '#84cc16', '#ef4444'
+];
+
+export default function ManagerHome({ currentUser, onLogout }) {
+  const [activeTab, setActiveTab] = useState('overview');
   const [summary, setSummary] = useState(null);
+  const [categoryInventory, setCategoryInventory] = useState([]);
+  const [salesByCategory, setSalesByCategory] = useState([]);
   const [recentPurchases, setRecentPurchases] = useState([]);
   const [recentSales, setRecentSales] = useState([]);
   const [reportData, setReportData] = useState([]);
@@ -27,17 +35,17 @@ export default function ManagerHome({ currentUser }) {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
-  // Date filters for Purchase & Sales Reports (Section 11 H)
   const [salesDates, setSalesDates] = useState({ startDate: '', endDate: '' });
   const [purchaseDates, setPurchaseDates] = useState({ startDate: '', endDate: '' });
 
-  // Load Executive Summary
   const loadSummary = async () => {
     setLoading(true);
     setErrorMsg('');
     try {
       const res = await api.getSummary();
       setSummary(res.summary);
+      setCategoryInventory(res.categoryInventory || []);
+      setSalesByCategory(res.salesByCategory || []);
       setRecentPurchases(res.recentPurchases || []);
       setRecentSales(res.recentSales || []);
     } catch (err) {
@@ -47,7 +55,6 @@ export default function ManagerHome({ currentUser }) {
     }
   };
 
-  // Load Current Inventory Report (Product List & Stock Status)
   const loadInventoryReport = async () => {
     setLoading(true);
     setErrorMsg('');
@@ -61,7 +68,6 @@ export default function ManagerHome({ currentUser }) {
     }
   };
 
-  // Load Low-Stock Report (FR-08 & Section 11 H)
   const loadLowStockReport = async () => {
     setLoading(true);
     setErrorMsg('');
@@ -75,7 +81,6 @@ export default function ManagerHome({ currentUser }) {
     }
   };
 
-  // Load Sales History Report with optional date filters
   const loadSalesReport = async (customDates = salesDates) => {
     setLoading(true);
     setErrorMsg('');
@@ -93,7 +98,6 @@ export default function ManagerHome({ currentUser }) {
     }
   };
 
-  // Load Purchase History Report with optional date filters
   const loadPurchaseReport = async (customDates = purchaseDates) => {
     setLoading(true);
     setErrorMsg('');
@@ -130,274 +134,311 @@ export default function ManagerHome({ currentUser }) {
     else if (activeTab === 'purchase-report') loadPurchaseReport();
   };
 
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-      {/* Top Banner */}
-      <div style={{
-        background: '#ffffff',
-        border: '1px solid #e2e8f0',
-        borderRadius: 12,
-        padding: '16px 20px',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        flexWrap: 'wrap',
-        gap: 16
-      }}>
-        <div>
-          <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: '#0f172a', display: 'flex', alignItems: 'center', gap: 8 }}>
-            <ShieldCheck size={24} color="#a21caf" />
-            <span>Store Manager Executive Dashboard</span>
-          </h2>
-          <p style={{ fontSize: '0.825rem', color: '#64748b' }}>
-            Logged in as <strong>{currentUser.username}</strong> | Overall Supermarket Inventory, Financials & Operations Monitoring.
-          </p>
-        </div>
+  const navItems = [
+    { key: 'overview', label: 'Dashboard & Analytics', icon: <BarChart3 size={18} /> },
+    { key: 'inventory-report', label: 'Current Inventory', icon: <FileText size={18} /> },
+    {
+      key: 'low-stock-report',
+      label: 'Low-Stock Alerts',
+      icon: <AlertTriangle size={18} />,
+      badge: summary?.lowStockCount || 0
+    },
+    { key: 'sales-report', label: 'Sales History', icon: <ShoppingCart size={18} /> },
+    { key: 'purchase-report', label: 'Purchase History', icon: <Truck size={18} /> }
+  ];
 
-        {/* Quick Navigation Links (Section 11 B) */}
-        <div className="no-print" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <button onClick={() => setActiveTab('inventory-report')} className="btn btn-outline btn-sm">
-            <Package size={14} />
-            <span>Product List</span>
-          </button>
-          <button onClick={() => setActiveTab('low-stock-report')} className="btn btn-outline btn-sm" style={{ borderColor: '#fde68a', color: '#b45309' }}>
-            <AlertTriangle size={14} />
-            <span>Low-Stock Alerts</span>
-          </button>
-          <button onClick={() => setActiveTab('purchase-report')} className="btn btn-outline btn-sm">
-            <Truck size={14} />
-            <span>Purchase Reports</span>
-          </button>
-          <button onClick={() => setActiveTab('sales-report')} className="btn btn-outline btn-sm">
-            <ShoppingCart size={14} />
-            <span>Sales Reports</span>
+  const pageTitles = {
+    'overview': { title: 'Store Manager Dashboard & Analytics', sub: 'Visual stock health, category valuation, sales & purchase insights' },
+    'inventory-report': { title: 'Current Inventory Report', sub: 'Complete product list with stock quantities and retail valuation' },
+    'low-stock-report': { title: 'Low-Stock Replenishment Report', sub: 'Products currently at or below their minimum stock threshold' },
+    'sales-report': { title: 'Sales History Report', sub: 'Counter sales transactions with date-range filtering' },
+    'purchase-report': { title: 'Purchase History Report', sub: 'Supplier deliveries and inward purchase outlay' }
+  };
+
+  const stockHealthData = summary?.stockHealth ? [
+    { label: 'Sufficient Stock', value: summary.stockHealth.sufficient, color: '#10b981' },
+    { label: 'Low Stock', value: summary.stockHealth.lowStock, color: '#f59e0b' },
+    { label: 'Out of Stock', value: summary.stockHealth.outOfStock, color: '#ef4444' }
+  ] : [];
+
+  const categoryValuationData = categoryInventory.map((c, idx) => ({
+    label: c.category_name,
+    value: Number(c.total_valuation || 0),
+    subLabel: `${c.total_units} units`,
+    color: CATEGORY_COLORS[idx % CATEGORY_COLORS.length]
+  }));
+
+  const salesByCategoryData = salesByCategory.map((s, idx) => ({
+    label: s.category_name,
+    value: Number(s.revenue || 0),
+    formattedValue: `₹${Number(s.revenue || 0).toFixed(0)}`,
+    color: CATEGORY_COLORS[idx % CATEGORY_COLORS.length]
+  }));
+
+  const cashFlowData = summary ? [
+    { label: 'Total Sales Revenue', value: summary.totalSalesRevenue, subLabel: `${summary.totalBillsCount} bills`, color: '#10b981' },
+    { label: 'Total Purchase Outlay', value: summary.totalPurchaseAmount, subLabel: `${summary.totalPurchasesCount} orders`, color: '#2563eb' }
+  ] : [];
+
+  return (
+    <SidebarLayout
+      currentUser={currentUser}
+      onLogout={onLogout}
+      navItems={navItems}
+      activeKey={activeTab}
+      onSelectNav={setActiveTab}
+      pageTitle={pageTitles[activeTab]?.title}
+      pageSubtitle={pageTitles[activeTab]?.sub}
+      headerActions={
+        <>
+          <button onClick={() => window.print()} className="btn btn-outline btn-sm">
+            <Download size={14} />
+            <span>Print Report</span>
           </button>
           <button onClick={handleRefreshActive} className="btn btn-primary btn-sm">
             <RefreshCw size={14} className={loading ? 'spin' : ''} />
             <span>Refresh</span>
           </button>
-        </div>
-      </div>
-
-      {/* Error Alert */}
-      {errorMsg && (
-        <div style={{
-          background: '#fef2f2',
-          border: '1px solid #fecaca',
-          color: '#dc2626',
-          padding: '12px 16px',
-          borderRadius: 8,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 10
-        }}>
-          <AlertCircle size={20} style={{ flexShrink: 0 }} />
-          <div>{errorMsg}</div>
-        </div>
-      )}
-
-      {/* KPI Cards Grid (Section 11 B) */}
-      {summary && (
-        <div className="kpi-grid">
-          <div className="kpi-card" style={{ cursor: 'pointer' }} onClick={() => setActiveTab('inventory-report')}>
-            <div className="kpi-icon" style={{ background: '#eff6ff', color: '#2563eb' }}>
-              <Package size={24} />
-            </div>
-            <div className="kpi-content">
-              <h4>Total Products</h4>
-              <div className="kpi-value">{summary.totalProducts}</div>
-              <span style={{ fontSize: '0.72rem', color: '#64748b' }}>Across {summary.totalCategories} categories</span>
-            </div>
+        </>
+      }
+    >
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+        {errorMsg && (
+          <div style={{
+            background: '#fef2f2',
+            border: '1px solid #fecaca',
+            color: '#dc2626',
+            padding: '12px 16px',
+            borderRadius: 8,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 10
+          }}>
+            <AlertCircle size={20} style={{ flexShrink: 0 }} />
+            <div>{errorMsg}</div>
           </div>
+        )}
 
-          <div className="kpi-card" style={{ cursor: 'pointer' }} onClick={() => setActiveTab('inventory-report')}>
-            <div className="kpi-icon" style={{ background: '#f5f3ff', color: '#7c3aed' }}>
-              <Layers size={24} />
-            </div>
-            <div className="kpi-content">
-              <h4>Total Stock Units</h4>
-              <div className="kpi-value">{summary.totalStockUnits}</div>
-              <span style={{ fontSize: '0.72rem', color: '#64748b' }}>Units available in branch</span>
-            </div>
-          </div>
-
-          <div
-            className="kpi-card"
-            style={{
-              cursor: 'pointer',
-              borderColor: summary.lowStockCount > 0 ? '#fde68a' : '#e2e8f0',
-              background: summary.lowStockCount > 0 ? '#fffbeb' : '#ffffff'
-            }}
-            onClick={() => setActiveTab('low-stock-report')}
-          >
-            <div className="kpi-icon" style={{ background: '#fef3c7', color: '#d97706' }}>
-              <AlertTriangle size={24} />
-            </div>
-            <div className="kpi-content">
-              <h4>Low-Stock Alerts</h4>
-              <div className="kpi-value" style={{ color: summary.lowStockCount > 0 ? '#d97706' : '#0f172a' }}>
-                {summary.lowStockCount}
+        {/* KPI Cards Grid */}
+        {summary && (
+          <div className="kpi-grid" style={{ marginBottom: 0 }}>
+            <div className="kpi-card" style={{ cursor: 'pointer' }} onClick={() => setActiveTab('inventory-report')}>
+              <div className="kpi-icon" style={{ background: '#eff6ff', color: '#2563eb' }}>
+                <Package size={24} />
               </div>
-              <span style={{ fontSize: '0.72rem', color: '#64748b' }}>Click to view low-stock report</span>
-            </div>
-          </div>
-
-          <div className="kpi-card" style={{ cursor: 'pointer' }} onClick={() => setActiveTab('sales-report')}>
-            <div className="kpi-icon" style={{ background: '#ecfdf5', color: '#059669' }}>
-              <TrendingUp size={24} />
-            </div>
-            <div className="kpi-content">
-              <h4>Total Sales</h4>
-              <div className="kpi-value" style={{ color: '#059669' }}>₹{summary.totalSalesRevenue.toFixed(2)}</div>
-              <span style={{ fontSize: '0.72rem', color: '#64748b' }}>{summary.totalBillsCount} bills ({summary.totalSalesCount} lines)</span>
-            </div>
-          </div>
-
-          <div className="kpi-card" style={{ cursor: 'pointer' }} onClick={() => setActiveTab('purchase-report')}>
-            <div className="kpi-icon" style={{ background: '#fdf2f8', color: '#db2777' }}>
-              <Truck size={24} />
-            </div>
-            <div className="kpi-content">
-              <h4>Total Purchases</h4>
-              <div className="kpi-value">₹{summary.totalPurchaseAmount.toFixed(2)}</div>
-              <span style={{ fontSize: '0.72rem', color: '#64748b' }}>{summary.totalPurchasesCount} inward shipments</span>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Tabs */}
-      <div className="card" style={{ padding: 20 }}>
-        <div className="tabs-nav no-print">
-          <button
-            onClick={() => setActiveTab('overview')}
-            className={`tab-btn ${activeTab === 'overview' ? 'active' : ''}`}
-          >
-            <BarChart3 size={16} />
-            <span>Overview & Recent Activity</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('inventory-report')}
-            className={`tab-btn ${activeTab === 'inventory-report' ? 'active' : ''}`}
-          >
-            <FileText size={16} />
-            <span>Current Inventory Report</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('low-stock-report')}
-            className={`tab-btn ${activeTab === 'low-stock-report' ? 'active' : ''}`}
-          >
-            <AlertTriangle size={16} />
-            <span>Low-Stock Report</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('sales-report')}
-            className={`tab-btn ${activeTab === 'sales-report' ? 'active' : ''}`}
-          >
-            <ShoppingCart size={16} />
-            <span>Sales History Report</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('purchase-report')}
-            className={`tab-btn ${activeTab === 'purchase-report' ? 'active' : ''}`}
-          >
-            <Truck size={16} />
-            <span>Purchase History Report</span>
-          </button>
-        </div>
-
-        {/* TAB 1: OVERVIEW & RECENT ACTIVITY */}
-        {activeTab === 'overview' && (
-          <div className="grid-2">
-            {/* Recent Purchases */}
-            <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-                <h3 style={{ fontSize: '0.95rem', fontWeight: 600, color: '#0f172a', display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <Truck size={16} color="#2563eb" />
-                  <span>Recent Purchase Records</span>
-                </h3>
-                <button onClick={() => setActiveTab('purchase-report')} className="btn btn-outline btn-sm">View All</button>
-              </div>
-              <div className="table-container">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Product</th>
-                      <th>Qty</th>
-                      <th>Total Cost</th>
-                      <th>Supplier</th>
-                      <th>Date</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {recentPurchases.map((p) => (
-                      <tr key={p.purchase_id}>
-                        <td style={{ fontWeight: 600 }}>{p.product_name}</td>
-                        <td style={{ color: '#059669', fontWeight: 600 }}>+{p.quantity_received}</td>
-                        <td style={{ fontWeight: 600 }}>₹{Number(p.total_cost).toFixed(2)}</td>
-                        <td style={{ fontSize: '0.8rem' }}>{p.supplier_name}</td>
-                        <td style={{ fontSize: '0.75rem', color: '#64748b' }}>
-                          {new Date(p.purchase_date).toLocaleDateString()}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div className="kpi-content">
+                <h4>Total Products</h4>
+                <div className="kpi-value">{summary.totalProducts}</div>
+                <span style={{ fontSize: '0.72rem', color: '#64748b' }}>Across {summary.totalCategories} categories</span>
               </div>
             </div>
 
-            {/* Recent Sales */}
-            <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-                <h3 style={{ fontSize: '0.95rem', fontWeight: 600, color: '#0f172a', display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <ShoppingCart size={16} color="#059669" />
-                  <span>Recent Sales Records</span>
-                </h3>
-                <button onClick={() => setActiveTab('sales-report')} className="btn btn-outline btn-sm">View All</button>
+            <div className="kpi-card" style={{ cursor: 'pointer' }} onClick={() => setActiveTab('inventory-report')}>
+              <div className="kpi-icon" style={{ background: '#f5f3ff', color: '#7c3aed' }}>
+                <Layers size={24} />
               </div>
-              <div className="table-container">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Bill Ref</th>
-                      <th>Product</th>
-                      <th>Qty</th>
-                      <th>Total</th>
-                      <th>Cashier</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {recentSales.map((s) => (
-                      <tr key={s.sale_id}>
-                        <td style={{ fontFamily: 'monospace', fontSize: '0.75rem', fontWeight: 600 }}>
-                          {s.bill_reference.slice(0, 15)}...
-                        </td>
-                        <td style={{ fontWeight: 600 }}>{s.product_name}</td>
-                        <td>{s.quantity_sold}</td>
-                        <td style={{ fontWeight: 600, color: '#059669' }}>₹{Number(s.line_total).toFixed(2)}</td>
-                        <td>
-                          <span className="badge badge-cashier">{s.cashier_name}</span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div className="kpi-content">
+                <h4>Total Stock Units</h4>
+                <div className="kpi-value">{summary.totalStockUnits.toLocaleString('en-IN')}</div>
+                <span style={{ fontSize: '0.72rem', color: '#64748b' }}>Units in branch</span>
+              </div>
+            </div>
+
+            <div
+              className="kpi-card"
+              style={{
+                cursor: 'pointer',
+                borderColor: summary.lowStockCount > 0 ? '#fde68a' : '#e2e8f0',
+                background: summary.lowStockCount > 0 ? '#fffbeb' : '#ffffff'
+              }}
+              onClick={() => setActiveTab('low-stock-report')}
+            >
+              <div className="kpi-icon" style={{ background: '#fef3c7', color: '#d97706' }}>
+                <AlertTriangle size={24} />
+              </div>
+              <div className="kpi-content">
+                <h4>Low-Stock Alerts</h4>
+                <div className="kpi-value" style={{ color: summary.lowStockCount > 0 ? '#d97706' : '#0f172a' }}>
+                  {summary.lowStockCount}
+                </div>
+                <span style={{ fontSize: '0.72rem', color: '#64748b' }}>Requires replenishment</span>
+              </div>
+            </div>
+
+            <div className="kpi-card" style={{ cursor: 'pointer' }} onClick={() => setActiveTab('sales-report')}>
+              <div className="kpi-icon" style={{ background: '#ecfdf5', color: '#059669' }}>
+                <TrendingUp size={24} />
+              </div>
+              <div className="kpi-content">
+                <h4>Total Sales</h4>
+                <div className="kpi-value" style={{ color: '#059669' }}>₹{summary.totalSalesRevenue.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</div>
+                <span style={{ fontSize: '0.72rem', color: '#64748b' }}>{summary.totalBillsCount} bills ({summary.totalSalesCount} items)</span>
+              </div>
+            </div>
+
+            <div className="kpi-card" style={{ cursor: 'pointer' }} onClick={() => setActiveTab('purchase-report')}>
+              <div className="kpi-icon" style={{ background: '#fdf2f8', color: '#db2777' }}>
+                <Truck size={24} />
+              </div>
+              <div className="kpi-content">
+                <h4>Total Purchases</h4>
+                <div className="kpi-value">₹{summary.totalPurchaseAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</div>
+                <span style={{ fontSize: '0.72rem', color: '#64748b' }}>{summary.totalPurchasesCount} deliveries</span>
               </div>
             </div>
           </div>
         )}
 
-        {/* TAB 2: CURRENT INVENTORY REPORT */}
+        {/* VIEW 1: DASHBOARD & ANALYTICS CHARTS */}
+        {activeTab === 'overview' && (
+          <>
+            {/* Row 1: Stock Health Donut + Category Inventory Valuation Bar Chart */}
+            <div className="analytics-grid">
+              <DonutChart
+                title="Stock Health Breakdown"
+                subtitle="Active products grouped by reorder threshold status"
+                data={stockHealthData}
+                centerValue={summary?.totalProducts || 0}
+                centerLabel="Active SKUs"
+              />
+
+              <HorizontalBarChart
+                title="Inventory Valuation by Category"
+                subtitle="Retail value (Stock × Selling Price) across all 11 categories"
+                data={categoryValuationData}
+                valuePrefix="₹"
+              />
+            </div>
+
+            {/* Row 2: Sales by Category Donut + Sales vs Purchase Comparison */}
+            <div className="analytics-grid">
+              <DonutChart
+                title="Sales Revenue by Category"
+                subtitle="Share of counter sales revenue across categories"
+                data={salesByCategoryData}
+                centerValue={`₹${(summary?.totalSalesRevenue || 0).toFixed(0)}`}
+                centerLabel="Total Sales"
+              />
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+                <HorizontalBarChart
+                  title="Revenue vs. Purchase Outlay"
+                  subtitle="Cumulative counter sales compared against supplier purchase cost"
+                  data={cashFlowData}
+                  valuePrefix="₹"
+                />
+
+                {/* Quick Summary Highlights */}
+                <div className="card" style={{ background: '#ffffff' }}>
+                  <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0f172a', marginBottom: 10 }}>
+                    Branch Snapshot
+                  </h3>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, fontSize: '0.84rem' }}>
+                    <div style={{ padding: '10px 12px', background: '#f8fafc', borderRadius: 8, border: '1px solid #e2e8f0' }}>
+                      <div style={{ color: '#64748b', fontSize: '0.75rem' }}>Total Retail Stock Value</div>
+                      <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#2563eb', marginTop: 2 }}>
+                        ₹{categoryInventory.reduce((s, c) => s + Number(c.total_valuation || 0), 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                      </div>
+                    </div>
+                    <div style={{ padding: '10px 12px', background: '#f8fafc', borderRadius: 8, border: '1px solid #e2e8f0' }}>
+                      <div style={{ color: '#64748b', fontSize: '0.75rem' }}>Low-Stock Ratio</div>
+                      <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#d97706', marginTop: 2 }}>
+                        {summary && summary.totalProducts > 0
+                          ? `${((summary.lowStockCount / summary.totalProducts) * 100).toFixed(1)}%`
+                          : '0%'}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Row 3: Recent Purchases & Recent Sales */}
+            <div className="grid-2">
+              <div className="card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                  <h3 style={{ fontSize: '0.95rem', fontWeight: 600, color: '#0f172a', display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <Truck size={16} color="#2563eb" />
+                    <span>Recent Purchase Records</span>
+                  </h3>
+                  <button onClick={() => setActiveTab('purchase-report')} className="btn btn-outline btn-sm">View All</button>
+                </div>
+                <div className="table-container">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Product</th>
+                        <th>Qty</th>
+                        <th>Total Cost</th>
+                        <th>Supplier</th>
+                        <th>Date</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {recentPurchases.map((p) => (
+                        <tr key={p.purchase_id}>
+                          <td style={{ fontWeight: 600 }}>{p.product_name}</td>
+                          <td style={{ color: '#059669', fontWeight: 600 }}>+{p.quantity_received}</td>
+                          <td style={{ fontWeight: 600 }}>₹{Number(p.total_cost).toFixed(2)}</td>
+                          <td style={{ fontSize: '0.8rem' }}>{p.supplier_name}</td>
+                          <td style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                            {new Date(p.purchase_date).toLocaleDateString()}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                  <h3 style={{ fontSize: '0.95rem', fontWeight: 600, color: '#0f172a', display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <ShoppingCart size={16} color="#059669" />
+                    <span>Recent Sales Records</span>
+                  </h3>
+                  <button onClick={() => setActiveTab('sales-report')} className="btn btn-outline btn-sm">View All</button>
+                </div>
+                <div className="table-container">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Bill Ref</th>
+                        <th>Product</th>
+                        <th>Qty</th>
+                        <th>Total</th>
+                        <th>Cashier</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {recentSales.map((s) => (
+                        <tr key={s.sale_id}>
+                          <td style={{ fontFamily: 'monospace', fontSize: '0.75rem', fontWeight: 600 }}>
+                            {s.bill_reference.slice(0, 15)}...
+                          </td>
+                          <td style={{ fontWeight: 600 }}>{s.product_name}</td>
+                          <td>{s.quantity_sold}</td>
+                          <td style={{ fontWeight: 600, color: '#059669' }}>₹{Number(s.line_total).toFixed(2)}</td>
+                          <td>
+                            <span className="badge badge-cashier">{s.cashier_name}</span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* VIEW 2: CURRENT INVENTORY REPORT */}
         {activeTab === 'inventory-report' && (
-          <div>
+          <div className="card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 12 }}>
               <div>
-                <h3 style={{ fontSize: '1rem', fontWeight: 600 }}>Current Inventory Report (Product List & Stock Status)</h3>
-                <p style={{ fontSize: '0.8rem', color: '#64748b' }}>Real-time product stock and valuation calculated from current selling price.</p>
+                <h3 style={{ fontSize: '1rem', fontWeight: 600 }}>All Active Products ({reportData.length})</h3>
+                <p style={{ fontSize: '0.8rem', color: '#64748b' }}>Real-time stock quantities and valuation across all categories.</p>
               </div>
               <button onClick={() => window.print()} className="btn btn-outline btn-sm no-print">
                 <Download size={14} />
@@ -416,7 +457,7 @@ export default function ManagerHome({ currentUser }) {
                     <th>Stock Quantity</th>
                     <th>Stock Valuation</th>
                     <th>Reorder Level</th>
-                    <th>Inventory Status</th>
+                    <th>Status</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -448,12 +489,12 @@ export default function ManagerHome({ currentUser }) {
           </div>
         )}
 
-        {/* TAB 3: LOW-STOCK REPORT */}
+        {/* VIEW 3: LOW-STOCK REPORT */}
         {activeTab === 'low-stock-report' && (
-          <div>
+          <div className="card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 12 }}>
               <div>
-                <h3 style={{ fontSize: '1rem', fontWeight: 600 }}>Low-Stock Replenishment Report</h3>
+                <h3 style={{ fontSize: '1rem', fontWeight: 600 }}>Items Needing Replenishment ({reportData.length})</h3>
                 <p style={{ fontSize: '0.8rem', color: '#64748b' }}>
                   Products currently at or below their minimum stock threshold.
                 </p>
@@ -512,12 +553,12 @@ export default function ManagerHome({ currentUser }) {
           </div>
         )}
 
-        {/* TAB 4: SALES HISTORY REPORT WITH DATE FILTER */}
+        {/* VIEW 4: SALES HISTORY REPORT WITH DATE FILTER */}
         {activeTab === 'sales-report' && (
-          <div>
+          <div className="card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 12 }}>
               <div>
-                <h3 style={{ fontSize: '1rem', fontWeight: 600 }}>Sales History Report</h3>
+                <h3 style={{ fontSize: '1rem', fontWeight: 600 }}>Sales History</h3>
                 <p style={{ fontSize: '0.8rem', color: '#64748b' }}>
                   Total Recorded Revenue: <strong style={{ color: '#059669' }}>₹{(reportMeta.totalRevenue || 0).toFixed(2)}</strong> ({reportData.length} lines)
                 </p>
@@ -531,7 +572,6 @@ export default function ManagerHome({ currentUser }) {
                   style={{ width: 'auto', padding: '5px 10px' }}
                   value={salesDates.startDate}
                   onChange={(e) => setSalesDates({ ...salesDates, startDate: e.target.value })}
-                  title="From Date"
                 />
                 <span style={{ fontSize: '0.8rem', color: '#64748b' }}>to</span>
                 <input
@@ -540,7 +580,6 @@ export default function ManagerHome({ currentUser }) {
                   style={{ width: 'auto', padding: '5px 10px' }}
                   value={salesDates.endDate}
                   onChange={(e) => setSalesDates({ ...salesDates, endDate: e.target.value })}
-                  title="To Date"
                 />
                 <button onClick={() => loadSalesReport(salesDates)} className="btn btn-primary btn-sm">
                   Filter
@@ -557,10 +596,6 @@ export default function ManagerHome({ currentUser }) {
                     Clear
                   </button>
                 )}
-                <button onClick={() => window.print()} className="btn btn-outline btn-sm">
-                  <Download size={14} />
-                  <span>Print</span>
-                </button>
               </div>
             </div>
 
@@ -607,12 +642,12 @@ export default function ManagerHome({ currentUser }) {
           </div>
         )}
 
-        {/* TAB 5: PURCHASE HISTORY REPORT WITH DATE FILTER */}
+        {/* VIEW 5: PURCHASE HISTORY REPORT WITH DATE FILTER */}
         {activeTab === 'purchase-report' && (
-          <div>
+          <div className="card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 12 }}>
               <div>
-                <h3 style={{ fontSize: '1rem', fontWeight: 600 }}>Purchase History Report</h3>
+                <h3 style={{ fontSize: '1rem', fontWeight: 600 }}>Purchase History</h3>
                 <p style={{ fontSize: '0.8rem', color: '#64748b' }}>
                   Total Inward Outlay: <strong style={{ color: '#2563eb' }}>₹{(reportMeta.totalExpense || 0).toFixed(2)}</strong> ({reportData.length} records)
                 </p>
@@ -626,7 +661,6 @@ export default function ManagerHome({ currentUser }) {
                   style={{ width: 'auto', padding: '5px 10px' }}
                   value={purchaseDates.startDate}
                   onChange={(e) => setPurchaseDates({ ...purchaseDates, startDate: e.target.value })}
-                  title="From Date"
                 />
                 <span style={{ fontSize: '0.8rem', color: '#64748b' }}>to</span>
                 <input
@@ -635,7 +669,6 @@ export default function ManagerHome({ currentUser }) {
                   style={{ width: 'auto', padding: '5px 10px' }}
                   value={purchaseDates.endDate}
                   onChange={(e) => setPurchaseDates({ ...purchaseDates, endDate: e.target.value })}
-                  title="To Date"
                 />
                 <button onClick={() => loadPurchaseReport(purchaseDates)} className="btn btn-primary btn-sm">
                   Filter
@@ -652,10 +685,6 @@ export default function ManagerHome({ currentUser }) {
                     Clear
                   </button>
                 )}
-                <button onClick={() => window.print()} className="btn btn-outline btn-sm">
-                  <Download size={14} />
-                  <span>Print</span>
-                </button>
               </div>
             </div>
 
@@ -703,8 +732,7 @@ export default function ManagerHome({ currentUser }) {
             </div>
           </div>
         )}
-
       </div>
-    </div>
+    </SidebarLayout>
   );
 }

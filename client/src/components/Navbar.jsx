@@ -46,20 +46,20 @@ export default function Navbar({ currentUser, onLogout }) {
             width: 38,
             height: 38,
             borderRadius: 8,
-            background: 'linear-gradient(135deg, #2563eb, #1d4ed8)',
+            background: '#0f172a',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            color: '#fff'
+            color: '#34d399'
           }}>
-            <Store size={22} />
+            <Store size={21} />
           </div>
           <div>
             <h1 style={{ fontSize: '1.05rem', fontWeight: 700, color: '#0f172a', lineHeight: 1.2 }}>
-              SmartMarket
+              FreshMart
             </h1>
             <p style={{ fontSize: '0.75rem', color: '#64748b' }}>
-              Inventory & Replenishment Management System
+              Inventory &amp; Replenishment Management
             </p>
           </div>
         </div>
