@@ -1,8 +1,4 @@
-/**
- * Automated Test Suite
- * Validating Functional Requirements (FR-01 to FR-10) and Non-Functional Requirements (NFR-01, NFR-02)
- * As specified in Section 16 of the Project Specification.
- */
+// Integration tests for auth, inventory, purchases, sales, concurrency, and reports.
 
 import { TransactionManager } from '../engines/e1_dbms/transactionManager.js';
 import pool, { query } from '../engines/e1_dbms/db.js';
@@ -20,9 +16,7 @@ async function req(endpoint, options = {}, token = null) {
 }
 
 async function runTests() {
-    console.log('========================================================================');
-    console.log('RUNNING VERIFICATION TEST SUITE (Section 16 - Requirements 1 to 12)');
-    console.log('========================================================================\n');
+    console.log('Running supermarket backend integration tests...\n');
 
     let passed = 0;
     let failed = 0;
@@ -45,7 +39,7 @@ async function runTests() {
         // -------------------------------------------------------------
         // TEST 1 — Login Authentication & Role Token Generation
         // -------------------------------------------------------------
-        console.log('--- Test 1: Staff Authentication (FR-01) ---');
+        console.log('--- Test 1: Staff Authentication ---');
         const validLogin = await req('/auth/login', {
             method: 'POST',
             body: JSON.stringify({ username: 'manager', password: 'manager123' })
@@ -79,7 +73,7 @@ async function runTests() {
         // -------------------------------------------------------------
         // TEST 2 — Product Creation, Category Rules & Validation (FR-02, FR-03)
         // -------------------------------------------------------------
-        console.log('\n--- Test 2: Product & Category Creation / Validation (FR-02, FR-03) ---');
+        console.log('\n--- Test 2: Product & Category Creation / Validation ---');
         const testProdId = `TEST_P_${Date.now().toString().slice(-4)}`;
         createdProductIds.push(testProdId);
 
@@ -126,7 +120,7 @@ async function runTests() {
         // -------------------------------------------------------------
         // TEST 3 — Purchase Recording: Initial = 20, Purchase = 50 -> Expected = 70 (FR-04, FR-05)
         // -------------------------------------------------------------
-        console.log('\n--- Test 3: Purchase Recording & Stock Increase (FR-04, FR-05) ---');
+        console.log('\n--- Test 3: Purchase Recording & Stock Increase ---');
         const purchaseRes = await req('/purchases', {
             method: 'POST',
             body: JSON.stringify({
@@ -147,7 +141,7 @@ async function runTests() {
         // -------------------------------------------------------------
         // TEST 4 — Sale Recording: Initial = 70, Sale = 2 -> Expected = 68 (FR-06, FR-07)
         // -------------------------------------------------------------
-        console.log('\n--- Test 4: Sale Recording & Stock Reduction (FR-06, FR-07) ---');
+        console.log('\n--- Test 4: Sale Recording & Stock Reduction ---');
         const saleRes = await req('/sales', {
             method: 'POST',
             body: JSON.stringify({
@@ -165,7 +159,7 @@ async function runTests() {
         // -------------------------------------------------------------
         // TEST 5 — Overselling Prevention: Available = 68, Sale Request = 75 (FR-07)
         // -------------------------------------------------------------
-        console.log('\n--- Test 5: Overselling Prevention (FR-07) ---');
+        console.log('\n--- Test 5: Overselling Prevention ---');
         const oversellRes = await req('/sales', {
             method: 'POST',
             body: JSON.stringify({
@@ -183,7 +177,7 @@ async function runTests() {
         // -------------------------------------------------------------
         // TEST 6 & 7 — Low-Stock Detection & Reorder Boundary Condition (FR-08)
         // -------------------------------------------------------------
-        console.log('\n--- Test 6 & 7: Low-Stock Detection & Reorder Boundary (FR-08) ---');
+        console.log('\n--- Test 6 & 7: Low-Stock Detection & Reorder Boundary ---');
         // Reduce stock to exactly 10 (reorder level = 10)
         await req('/sales', {
             method: 'POST',
@@ -245,7 +239,7 @@ async function runTests() {
         // -------------------------------------------------------------
         // TEST 9 — Role-Based Access Control (RBAC) (FR-10)
         // -------------------------------------------------------------
-        console.log('\n--- Test 9: Role-Based Access Control (FR-10) ---');
+        console.log('\n--- Test 9: Role-Based Access Control ---');
         const unauthorizedProdCreation = await req('/products', {
             method: 'POST',
             body: JSON.stringify({
@@ -380,7 +374,7 @@ async function runTests() {
         // -------------------------------------------------------------
         // TEST 13 — Reports, Inventory Endpoint & NFR-01 Performance (< 3000ms)
         // -------------------------------------------------------------
-        console.log('\n--- Test 13: Inventory/Reports Endpoints & NFR-01 Performance ---');
+        console.log('\n--- Test 13: Inventory/Reports Endpoints & Response Time ---');
         const invRes = await req('/inventory', {}, managerToken);
         const sumRes = await req('/reports/summary', {}, managerToken);
         const repInv = await req('/reports/inventory', {}, managerToken);

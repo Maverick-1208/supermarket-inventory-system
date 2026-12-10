@@ -1,13 +1,4 @@
-/**
- * Supermarket Inventory and Replenishment Management System
- * Backend Server Entry Point
- * 
- * Engine Mapping:
- * - E1: DBMS Engine (Niket) -> Database connection, schema & transactions
- * - E2: DSA Engine (Kanchana) -> Product search, filter, merge-sort & reorder check
- * - E3: OS Engine (Akshit) -> Critical sections, mutex locks & race condition prevention
- * - E4: Web Technology (Naina) -> Express REST API, auth middleware & presentation endpoints
- */
+// Express API server entry point for FreshMart Supermarket Inventory System
 
 import express from 'express';
 import cors from 'cors';

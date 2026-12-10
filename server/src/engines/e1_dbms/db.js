@@ -1,13 +1,4 @@
-/**
- * ENGINE 1: DBMS — Data and Transaction Engine
- * Assigned Student: Niket
- * 
- * Responsibilities:
- * - PostgreSQL connection pool management
- * - Transaction execution and rollbacks
- * - Maintaining data integrity and constraints
- * - Serving as the single source of truth for stock quantities
- */
+// PostgreSQL connection pool and query helpers (E1 - DBMS)
 
 import pg from 'pg';
 import dotenv from 'dotenv';

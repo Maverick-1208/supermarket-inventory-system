@@ -1,14 +1,4 @@
-/**
- * ENGINE 2: DSA — Product Search and Reorder Engine
- * Assigned Student: Kanchana
- * 
- * Responsibilities:
- * - Algorithmic product searching (Product ID exact match, Prefix/Substring match on Name)
- * - Filtering products by category, availability, and low-stock condition
- * - Custom sorting algorithms (Merge Sort implementation for catalog sorting)
- * - Identifying low-stock products based on the reorder condition:
- *   Current Stock <= Reorder Level
- */
+// Product search, filtering, Merge Sort, and low-stock evaluation (E2 - DSA)
 
 export class DsaSearchEngine {
     /**

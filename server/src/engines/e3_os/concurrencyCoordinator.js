@@ -1,14 +1,4 @@
-/**
- * ENGINE 3: OS — Concurrency and Process Coordination Engine
- * Assigned Student: Akshit
- * 
- * Responsibilities:
- * - Coordinating concurrent stock-changing requests (Purchases & Sales)
- * - Critical section management and Mutual Exclusion (Mutex locks)
- * - Race-condition prevention (e.g. Cashier A requests 7, Cashier B requests 5 for stock 10)
- * - Safe transaction ordering: requests on the same product wait for preceding update to commit
- * - Detailed telemetry for university evaluators to observe concurrency coordination
- */
+// Per-product async mutex coordinator to prevent concurrent overselling (E3 - OS)
 
 class AsyncLock {
     constructor() {

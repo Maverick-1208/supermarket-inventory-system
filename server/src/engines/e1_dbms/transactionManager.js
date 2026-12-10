@@ -1,27 +1,9 @@
-/**
- * ENGINE 1: DBMS — Data and Transaction Engine
- * Assigned Student: Niket
- * 
- * Responsibilities:
- * - Atomic execution of Purchase and Stock Increase operations
- * - Atomic execution of Multi-product Sale and Stock Reduction operations
- * - Preventing partial commits or orphan records via strict ROLLBACK
- * - Row-level locking (SELECT ... FOR UPDATE) inside PostgreSQL transactions
- */
+// Atomic purchase & multi-product sale transactions (E1 - DBMS)
 
 import { getConnection } from './db.js';
 
 export class TransactionManager {
-    /**
-     * WORKFLOW A — PURCHASE RECORDING
-     * Steps:
-     * 1. Start database transaction (BEGIN).
-     * 2. Lock product row (FOR UPDATE) to prevent concurrent update anomalies.
-     * 3. Insert purchase record (RETURNING purchase_id).
-     * 4. Update product stock (stock_quantity = stock_quantity + quantity_received).
-     * 5. Commit both operations atomically.
-     * 6. Roll back entirely if any step fails.
-     */
+    // Record supplier purchase and increment product stock in one transaction
     static async recordPurchase({ productId, quantityReceived, unitCost, supplierName, purchaseDate, recordedBy }) {
         const client = await getConnection();
         try {

@@ -168,7 +168,7 @@ export default function InventoryHome({ currentUser, onLogout }) {
     }
   };
 
-  // Toggle Deactivate Product (FR-02)
+  // Toggle product active/inactive status
   const handleToggleDeactivate = async (productId) => {
     setErrorMsg('');
     setSuccessMsg('');
@@ -208,7 +208,7 @@ export default function InventoryHome({ currentUser, onLogout }) {
     }
   };
 
-  // Delete Category (FR-03: prevents deletion when linked to existing products)
+  // Delete category (blocked if linked to any products)
   const handleDeleteCategory = async (category) => {
     setErrorMsg('');
     setSuccessMsg('');
