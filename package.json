@@ -1,0 +1,20 @@
+{
+  "name": "supermarket-inventory-and-replenishment-management-system",
+  "version": "1.0.0",
+  "description": "University Mini-Project: Supermarket Inventory and Replenishment Management System",
+  "scripts": {
+    "start:server": "npm --prefix server start",
+    "start:client": "npm --prefix client run dev",
+    "db:init": "npm --prefix server run db:init",
+    "test": "node server/src/scripts/run_tests.js"
+  },
+  "keywords": [
+    "supermarket",
+    "inventory",
+    "replenishment",
+    "mini-project",
+    "cse"
+  ],
+  "author": "Niket, Kanchana, Akshit, Naina",
+  "license": "ISC"
+}
