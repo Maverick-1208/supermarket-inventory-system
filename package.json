@@ -6,7 +6,8 @@
     "start:server": "npm --prefix server start",
     "start:client": "npm --prefix client run dev",
     "db:init": "npm --prefix server run db:init",
-    "test": "node server/src/scripts/run_tests.js"
+    "test": "node server/src/scripts/run_tests.js",
+    "test:engines": "node server/src/scripts/test_engines.js"
   },
   "keywords": [
     "supermarket",

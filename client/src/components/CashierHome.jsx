@@ -19,6 +19,8 @@ import { api } from '../services/api';
 export default function CashierHome({ currentUser, onLogout }) {
   const [activeTab, setActiveTab] = useState('pos');
   const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [categoryFilter, setCategoryFilter] = useState('all');
   const [loading, setLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [cart, setCart] = useState([]);
@@ -32,7 +34,7 @@ export default function CashierHome({ currentUser, onLogout }) {
   const loadProducts = async () => {
     setLoading(true);
     try {
-      const res = await api.getProducts({ search: searchQuery });
+      const res = await api.getProducts({ search: searchQuery, categoryId: categoryFilter });
       setProducts(res.data || []);
     } catch (err) {
       setErrorMsg('Failed to load products: ' + err.message);
@@ -41,10 +43,19 @@ export default function CashierHome({ currentUser, onLogout }) {
     }
   };
 
+  const loadCategories = async () => {
+    try {
+      const res = await api.getCategories();
+      setCategories(res.data || []);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   // Fetch recent sales for this cashier
   const loadRecentSales = async () => {
     try {
-      const res = await api.getSales({ limit: 10 });
+      const res = await api.getSales({ limit: 20 });
       setRecentSales(res.data || []);
     } catch (err) {
       console.error(err);
@@ -52,9 +63,13 @@ export default function CashierHome({ currentUser, onLogout }) {
   };
 
   useEffect(() => {
-    loadProducts();
+    loadCategories();
     loadRecentSales();
-  }, [searchQuery]);
+  }, []);
+
+  useEffect(() => {
+    loadProducts();
+  }, [searchQuery, categoryFilter]);
 
   // Add product to cart
   const addToCart = (product) => {
@@ -236,19 +251,34 @@ export default function CashierHome({ currentUser, onLogout }) {
             </span>
           </div>
 
-          {/* Search Input */}
-          <div style={{ position: 'relative', marginBottom: 16 }}>
-            <span style={{ position: 'absolute', left: 12, top: 10, color: '#94a3b8' }}>
-              <Search size={18} />
-            </span>
-            <input
-              type="text"
+          {/* Search & Category Filter */}
+          <div style={{ display: 'flex', gap: 10, marginBottom: 16, flexWrap: 'wrap' }}>
+            <div style={{ position: 'relative', flex: 1, minWidth: 220 }}>
+              <span style={{ position: 'absolute', left: 12, top: 10, color: '#94a3b8' }}>
+                <Search size={18} />
+              </span>
+              <input
+                type="text"
+                className="form-control"
+                style={{ paddingLeft: 40 }}
+                placeholder="Search by Product ID (e.g. BB0001) or Product Name..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            </div>
+
+            <select
               className="form-control"
-              style={{ paddingLeft: 40 }}
-              placeholder="Search by Product ID (e.g. P001) or Product Name..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
+              style={{ width: 'auto', minWidth: 165 }}
+              value={categoryFilter}
+              onChange={(e) => setCategoryFilter(e.target.value)}
+              aria-label="Filter by category"
+            >
+              <option value="all">All Categories</option>
+              {categories.map((c) => (
+                <option key={c.category_id} value={c.category_id}>{c.category_name}</option>
+              ))}
+            </select>
           </div>
 
           {/* Products List Table */}

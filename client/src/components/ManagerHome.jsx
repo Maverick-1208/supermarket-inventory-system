@@ -134,6 +134,26 @@ export default function ManagerHome({ currentUser, onLogout }) {
     else if (activeTab === 'purchase-report') loadPurchaseReport();
   };
 
+  const exportCurrentReportCsv = () => {
+    if (!reportData || reportData.length === 0) return;
+    const keys = Object.keys(reportData[0]);
+    const escapeCell = (val) => {
+      const str = val === null || val === undefined ? '' : String(val);
+      return `"${str.replace(/"/g, '""')}"`;
+    };
+    const csvLines = [
+      keys.join(','),
+      ...reportData.map((row) => keys.map((k) => escapeCell(row[k])).join(','))
+    ];
+    const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${activeTab}_${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   const navItems = [
     { key: 'overview', label: 'Dashboard & Analytics', icon: <BarChart3 size={18} /> },
     { key: 'inventory-report', label: 'Current Inventory', icon: <FileText size={18} /> },
@@ -191,6 +211,12 @@ export default function ManagerHome({ currentUser, onLogout }) {
       pageSubtitle={pageTitles[activeTab]?.sub}
       headerActions={
         <>
+          {activeTab !== 'overview' && reportData.length > 0 && (
+            <button onClick={exportCurrentReportCsv} className="btn btn-outline btn-sm">
+              <Download size={14} />
+              <span>Export CSV</span>
+            </button>
+          )}
           <button onClick={() => window.print()} className="btn btn-outline btn-sm">
             <Download size={14} />
             <span>Print Report</span>
