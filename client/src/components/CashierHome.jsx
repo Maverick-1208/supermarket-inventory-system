@@ -10,7 +10,8 @@ import {
   Receipt, 
   Printer, 
   RefreshCw,
-  Clock
+  Clock,
+  X
 } from 'lucide-react';
 import SidebarLayout from './SidebarLayout';
 import { api } from '../services/api';
@@ -493,7 +494,7 @@ export default function CashierHome({ currentUser, onLogout }) {
                 <Receipt size={22} color="#059669" />
                 <h3 style={{ fontSize: '1.1rem', fontWeight: 700 }}>Supermarket Cash Receipt</h3>
               </div>
-              <button onClick={() => setLastBill(null)} className="btn btn-outline btn-sm">✕</button>
+              <button onClick={() => setLastBill(null)} className="btn btn-outline btn-sm" aria-label="Close"><X size={15} /></button>
             </div>
             <div className="modal-body" style={{ fontFamily: 'monospace' }}>
               <div style={{ textAlign: 'center', marginBottom: 16 }}>
@@ -541,7 +542,7 @@ export default function CashierHome({ currentUser, onLogout }) {
                   NET TOTAL: ₹{lastBill.totalBillAmount.toFixed(2)}
                 </div>
                 <div style={{ fontSize: '0.75rem', color: '#059669', marginTop: 4 }}>
-                  ✓ Payment &amp; inventory updated
+                  Payment &amp; inventory updated
                 </div>
               </div>
 

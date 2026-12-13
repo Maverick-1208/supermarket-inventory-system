@@ -73,12 +73,11 @@ router.post('/', authenticateToken, requireRole(['INVENTORY_STAFF', 'STORE_MANAG
             }
         }
 
-        // STEP 1: Coordinate through E3 (OS Concurrency Coordinator) to prevent race conditions on shared stock
+        // Lock product via concurrency coordinator, then record purchase atomically
         const result = await ConcurrencyCoordinator.executeInCriticalSection(
             [product_id],
             `PURCHASE_STOCK_INCREASE_${product_id}`,
             async () => {
-                // STEP 2: Atomic transaction in E1 (DBMS Engine)
                 return await TransactionManager.recordPurchase({
                     productId: product_id,
                     quantityReceived: qty,

@@ -136,7 +136,7 @@ export class TransactionManager {
 
             const processedDetails = [];
 
-            // Phase 1: Recheck latest stock from DB and lock all rows
+            // Verify stock and lock product rows before inserting sale lines
             for (const [productId, qtySold] of sortedEntries) {
                 const prodRes = await client.query(
                     `SELECT product_id, name, selling_price, stock_quantity, reorder_level, is_active
@@ -176,7 +176,7 @@ export class TransactionManager {
                 });
             }
 
-            // Phase 2: Insert sales records & deduct stock atomically
+            // Insert sale line items and update product stock
             const saleIds = [];
             let totalBillAmount = 0;
 
@@ -202,7 +202,7 @@ export class TransactionManager {
                 await onBeforeCommit(client);
             }
 
-            // Phase 3: Commit transaction
+            // Commit transaction
             await client.query('COMMIT');
 
             return {

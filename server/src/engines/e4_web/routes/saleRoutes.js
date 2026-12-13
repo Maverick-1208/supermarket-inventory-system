@@ -59,13 +59,11 @@ router.post('/', authenticateToken, requireRole(['CASHIER', 'STORE_MANAGER']), a
 
         const productIds = items.map(item => item.productId);
 
-        // STEP 1: Coordinate through E3 (OS Concurrency Coordinator)
-        // Critical section prevents concurrent overselling race conditions
+        // Acquire product locks to prevent concurrent overselling, then commit sale
         const billResult = await ConcurrencyCoordinator.executeInCriticalSection(
             productIds,
             `CHECKOUT_${billReference}`,
             async () => {
-                // STEP 2: Atomic multi-product transaction via E1 (DBMS Engine)
                 return await TransactionManager.recordSale({
                     billReference,
                     items,

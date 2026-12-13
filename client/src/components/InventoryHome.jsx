@@ -12,7 +12,8 @@ import {
   CheckCircle, 
   AlertCircle,
   Tag,
-  Trash2
+  Trash2,
+  X
 } from 'lucide-react';
 import SidebarLayout from './SidebarLayout';
 import { api } from '../services/api';
@@ -767,7 +768,7 @@ export default function InventoryHome({ currentUser, onLogout }) {
                   Record Incoming Stock Purchase
                 </h3>
               </div>
-              <button onClick={() => setShowPurchaseModal(false)} className="btn btn-outline btn-sm">✕</button>
+              <button onClick={() => setShowPurchaseModal(false)} className="btn btn-outline btn-sm" aria-label="Close"><X size={15} /></button>
             </div>
 
             <form onSubmit={handlePurchaseSubmit}>
@@ -878,7 +879,7 @@ export default function InventoryHome({ currentUser, onLogout }) {
                 }}>
                   <div>Total Inward Cost: <strong>₹{((Number(purchaseForm.quantity_received) || 0) * (Number(purchaseForm.unit_cost) || 0)).toFixed(2)}</strong></div>
                   <div style={{ color: '#059669', marginTop: 2 }}>
-                    ✓ Stock quantity will increase automatically upon saving.
+                    Stock quantity will increase automatically upon saving.
                   </div>
                 </div>
               </div>
@@ -908,7 +909,7 @@ export default function InventoryHome({ currentUser, onLogout }) {
                   {productForm.isEdit ? `Edit Product: ${productForm.product_id}` : 'Create New Supermarket Product'}
                 </h3>
               </div>
-              <button onClick={() => setShowProductModal(false)} className="btn btn-outline btn-sm">✕</button>
+              <button onClick={() => setShowProductModal(false)} className="btn btn-outline btn-sm" aria-label="Close"><X size={15} /></button>
             </div>
 
             <form onSubmit={handleProductSubmit}>
@@ -1036,7 +1037,7 @@ export default function InventoryHome({ currentUser, onLogout }) {
               <h3 style={{ fontSize: '1.05rem', fontWeight: 600 }}>
                 {editingCategoryId ? 'Rename Category' : 'Create New Category'}
               </h3>
-              <button onClick={() => setShowCategoryModal(false)} className="btn btn-outline btn-sm">✕</button>
+              <button onClick={() => setShowCategoryModal(false)} className="btn btn-outline btn-sm" aria-label="Close"><X size={15} /></button>
             </div>
 
             <form onSubmit={handleCategorySubmit}>

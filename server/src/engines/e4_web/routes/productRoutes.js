@@ -24,18 +24,15 @@ router.get('/', authenticateToken, async (req, res) => {
              ORDER BY p.name ASC`
         );
 
-        // Process through Engine 2 (DSA Engine)
-        // Step 1: Search using DSA linear/prefix search
+        // Apply search, category/status filters, and sorting
         let processed = DsaSearchEngine.search(rawProducts, search);
 
-        // Step 2: Filter by category and low-stock condition
         processed = DsaSearchEngine.filter(processed, {
             categoryId,
             status,
             onlyActive: req.query.includeInactive === 'true' ? false : true
         });
 
-        // Step 3: Sort using DSA Merge Sort
         processed = DsaSearchEngine.mergeSort(processed, sortKey, sortDir);
 
         return res.json({
