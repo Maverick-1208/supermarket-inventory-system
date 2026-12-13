@@ -1,10 +1,7 @@
-/**
- * Database Initialization and BigBasket Indian Supermarket Seed Script (PostgreSQL)
- * Parses D:\BigBasket Products.csv and populates the 5 core tables:
- * category, "user", product, purchase, sale
- */
-
+// PostgreSQL initialization and dataset seed script
 import fs from 'fs';
+import path from 'path';
+import { parse } from 'csv-parse/sync';
 import pg from 'pg';
 import bcrypt from 'bcryptjs';
 import dotenv from 'dotenv';
@@ -20,104 +17,39 @@ const dbPassword = process.env.DB_PASSWORD || 'postgres';
 const dbName = process.env.DB_NAME || 'supermarket_db';
 const useSsl = process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false;
 
-const BIGBASKET_CSV_PATH = 'D:\\BigBasket Products.csv';
 const PRODUCTS_PER_CATEGORY = 15;
 
-// Popular Indian supermarket brands to prioritize when selecting catalog items
-const PREFERRED_INDIAN_BRANDS = new Set([
-    'amul', 'amulya', 'aashirvaad', 'tata', 'tata sampann', 'fortune', 'britannia',
-    'parle', 'haldiram\'s', 'haldirams', 'maggi', 'mtr', 'fresho', 'bb royal',
-    'bb popular', 'nivea', 'himalaya', 'dabur', 'surf excel', 'harpic', 'scotch brite',
-    'johnson\'s baby', 'patanjali', 'red label', 'nescafe', 'tropicana', 'real',
-    'mother dairy', 'saffola', 'kissan', 'cadbury', 'nestle', 'colgate', 'dettol',
-    'lizol', 'vim', 'sunfeast', 'binge', 'lays', 'kurkure', 'horlicks', 'bournvita'
-]);
-
-/**
- * RFC-4180 compliant CSV parser (handles quoted fields, escaped quotes, and multiline descriptions)
- */
-function parseCSV(text) {
-    const rows = [];
-    let currentRow = [];
-    let currentField = '';
-    let inQuotes = false;
-
-    for (let i = 0; i < text.length; i++) {
-        const ch = text[i];
-        const next = text[i + 1];
-
-        if (inQuotes) {
-            if (ch === '"' && next === '"') {
-                currentField += '"';
-                i++;
-            } else if (ch === '"') {
-                inQuotes = false;
-            } else {
-                currentField += ch;
-            }
-        } else {
-            if (ch === '"') {
-                inQuotes = true;
-            } else if (ch === ',') {
-                currentRow.push(currentField);
-                currentField = '';
-            } else if (ch === '\r' && next === '\n') {
-                currentRow.push(currentField);
-                rows.push(currentRow);
-                currentRow = [];
-                currentField = '';
-                i++;
-            } else if (ch === '\n' || ch === '\r') {
-                currentRow.push(currentField);
-                rows.push(currentRow);
-                currentRow = [];
-                currentField = '';
-            } else {
-                currentField += ch;
-            }
-        }
-    }
-
-    if (currentField.length > 0 || currentRow.length > 0) {
-        currentRow.push(currentField);
-        rows.push(currentRow);
-    }
-
-    return rows;
+function resolveDatasetPath() {
+    const candidates = [
+        process.env.BIGBASKET_CSV_PATH,
+        path.resolve(process.cwd(), 'data', 'BigBasket Products.csv'),
+        'D:\\BigBasket Products.csv'
+    ].filter(Boolean);
+    return candidates.find((p) => fs.existsSync(p));
 }
 
 function loadBigBasketCatalog() {
-    if (!fs.existsSync(BIGBASKET_CSV_PATH)) {
-        throw new Error(`BigBasket dataset not found at ${BIGBASKET_CSV_PATH}`);
+    const csvPath = resolveDatasetPath();
+    if (!csvPath) {
+        throw new Error('Dataset CSV not found. Set BIGBASKET_CSV_PATH in server/.env.');
     }
 
-    console.log(`Reading BigBasket dataset from ${BIGBASKET_CSV_PATH}...`);
-    const raw = fs.readFileSync(BIGBASKET_CSV_PATH, 'utf8');
-    const rows = parseCSV(raw);
-
-    if (rows.length < 2) {
-        throw new Error('BigBasket CSV file is empty or malformed.');
-    }
-
-    const headers = rows[0].map(h => h.trim());
-    const idxProduct = headers.indexOf('product');
-    const idxCategory = headers.indexOf('category');
-    const idxBrand = headers.indexOf('brand');
-    const idxSalePrice = headers.indexOf('sale_price');
-    const idxRating = headers.indexOf('rating');
+    console.log(`Reading product dataset from ${csvPath}...`);
+    const records = parse(fs.readFileSync(csvPath, 'utf8'), {
+        columns: true,
+        skip_empty_lines: true,
+        trim: true
+    });
 
     const byCategory = new Map();
-    const seenNames = new Set();
+    const seen = new Set();
 
-    for (let i = 1; i < rows.length; i++) {
-        const r = rows[i];
-        if (!r || r.length <= Math.max(idxProduct, idxCategory, idxSalePrice)) continue;
-
-        const rawName = (r[idxProduct] || '').trim();
-        const category = (r[idxCategory] || '').trim();
-        const brand = (r[idxBrand] || '').trim();
-        const price = parseFloat((r[idxSalePrice] || '').trim());
-        const rating = parseFloat((r[idxRating] || '').trim()) || 0;
+    for (const r of records) {
+        const rawName = (r.product || '').trim();
+        const category = (r.category || '').trim();
+        const brand = (r.brand || '').trim();
+        const price = parseFloat(r.sale_price);
+        const rating = parseFloat(r.rating) || 0;
 
         if (!rawName || !category || isNaN(price) || price <= 0 || price > 5000) continue;
 
@@ -127,22 +59,16 @@ function loadBigBasketCatalog() {
 
         if (fullName.length > 130) continue;
 
-        const dedupKey = `${category.toLowerCase()}::${fullName.toLowerCase()}`;
-        if (seenNames.has(dedupKey)) continue;
-        seenNames.add(dedupKey);
+        const key = `${category.toLowerCase()}::${fullName.toLowerCase()}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
 
-        const isPreferredBrand = PREFERRED_INDIAN_BRANDS.has(brand.toLowerCase()) ? 1 : 0;
-
-        if (!byCategory.has(category)) {
-            byCategory.set(category, []);
-        }
+        if (!byCategory.has(category)) byCategory.set(category, []);
         byCategory.get(category).push({
             name: fullName,
             category,
-            brand,
             price: Number(price.toFixed(2)),
-            rating,
-            isPreferredBrand
+            rating
         });
     }
 
@@ -151,30 +77,20 @@ function loadBigBasketCatalog() {
     let counter = 1;
 
     for (const cat of categories) {
-        const candidates = byCategory.get(cat);
-        candidates.sort((a, b) => {
-            if (b.isPreferredBrand !== a.isPreferredBrand) return b.isPreferredBrand - a.isPreferredBrand;
-            if (b.rating !== a.rating) return b.rating - a.rating;
-            return a.price - b.price;
-        });
+        const picked = byCategory.get(cat)
+            .sort((a, b) => (b.rating - a.rating) || (a.price - b.price))
+            .slice(0, PRODUCTS_PER_CATEGORY);
 
-        const picked = candidates.slice(0, PRODUCTS_PER_CATEGORY);
-        for (let idx = 0; idx < picked.length; idx++) {
-            const item = picked[idx];
-            const productId = `BB${String(counter).padStart(4, '0')}`;
-
+        picked.forEach((item, idx) => {
             const reorderLevel = item.price > 500 ? 6 : item.price > 150 ? 12 : 20;
-            let stockQuantity;
-            if (idx % 5 === 1) {
-                stockQuantity = Math.max(2, reorderLevel - 4);
-            } else if (idx % 7 === 3) {
-                stockQuantity = reorderLevel;
-            } else {
-                stockQuantity = reorderLevel + 15 + ((counter * 7) % 35);
-            }
+            const stockQuantity = idx % 5 === 1
+                ? Math.max(2, reorderLevel - 4)
+                : idx % 7 === 3
+                    ? reorderLevel
+                    : reorderLevel + 15 + ((counter * 7) % 35);
 
             selectedProducts.push({
-                product_id: productId,
+                product_id: `BB${String(counter).padStart(4, '0')}`,
                 name: item.name,
                 category_name: cat,
                 selling_price: item.price,
@@ -182,7 +98,7 @@ function loadBigBasketCatalog() {
                 reorder_level: reorderLevel
             });
             counter++;
-        }
+        });
     }
 
     return { categories, selectedProducts };
