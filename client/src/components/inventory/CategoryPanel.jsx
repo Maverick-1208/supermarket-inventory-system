@@ -1,66 +1,87 @@
 import React from 'react';
-import { PlusCircle, Edit3, Trash2 } from 'lucide-react';
+import { FolderTree, Plus, Edit3, Trash2, Package } from 'lucide-react';
 
-export default function CategoryPanel({ categories, onAddCategory, onRenameCategory, onDeleteCategory }) {
+export default function CategoryPanel({
+  categories,
+  onAddCategory,
+  onRenameCategory,
+  onDeleteCategory
+}) {
+  const totalLinkedProducts = categories.reduce(
+    (sum, c) => sum + Number(c.product_count || 0),
+    0
+  );
+
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+      <div className="panel-header-row">
         <div>
-          <h3 style={{ fontSize: '1rem', fontWeight: 600, color: '#0f172a' }}>
-            Supermarket Product Categories
-          </h3>
-          <p style={{ fontSize: '0.8rem', color: '#64748b' }}>
-            Organize supermarket inventory into standardized classification groups.
+          <h2 className="panel-title">Product Categories</h2>
+          <p className="panel-subtitle">
+            {categories.length} categories organizing {totalLinkedProducts} active supermarket items.
           </p>
         </div>
-
-        <button onClick={onAddCategory} className="btn btn-primary btn-sm">
-          <PlusCircle size={15} />
-          <span>Add Category</span>
+        <button className="btn btn-primary" onClick={onAddCategory}>
+          <Plus size={16} />
+          Add Category
         </button>
       </div>
 
-      <div className="table-container" style={{ maxWidth: 850 }}>
-        <table>
-          <thead>
-            <tr>
-              <th>Category ID</th>
-              <th>Category Name</th>
-              <th>Active Products Count</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {categories.map((c) => (
-              <tr key={c.category_id}>
-                <td style={{ fontFamily: 'monospace' }}>#{c.category_id}</td>
-                <td style={{ fontWeight: 600 }}>{c.category_name}</td>
-                <td>
-                  <span className="badge badge-inventory">{c.product_count || 0} products</span>
-                </td>
-                <td>
-                  <div style={{ display: 'flex', gap: 8 }}>
-                    <button onClick={() => onRenameCategory(c)} className="btn btn-outline btn-sm">
-                      <Edit3 size={13} />
-                      <span>Rename</span>
-                    </button>
-
-                    <button
-                      onClick={() => onDeleteCategory(c)}
-                      className="btn btn-outline btn-sm"
-                      style={{ color: '#dc2626', borderColor: '#fecaca' }}
-                      title="Delete category (blocked if linked to products)"
-                    >
-                      <Trash2 size={13} />
-                      <span>Delete</span>
-                    </button>
+      {categories.length === 0 ? (
+        <div className="empty-state-box">
+          <FolderTree size={28} />
+          <p>No product categories created yet. Add your first category to organize products.</p>
+        </div>
+      ) : (
+        <div className="category-grid">
+          {categories.map((c) => {
+            const count = Number(c.product_count || 0);
+            return (
+              <div key={c.category_id} className="category-card">
+                <div className="category-card-top">
+                  <div className="category-icon-badge">
+                    <FolderTree size={18} />
                   </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+                  <span className="badge badge-info tabular-nums">
+                    <Package size={12} />
+                    {count} {count === 1 ? 'product' : 'products'}
+                  </span>
+                </div>
+
+                <div className="category-card-body">
+                  <h3 className="category-card-name">{c.category_name}</h3>
+                  <p className="category-card-meta">
+                    Category ID: <span className="font-mono">#{c.category_id}</span>
+                  </p>
+                </div>
+
+                <div className="category-card-actions">
+                  <button
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => onRenameCategory(c)}
+                  >
+                    <Edit3 size={13} />
+                    Rename
+                  </button>
+                  <button
+                    className="btn btn-secondary btn-sm btn-danger-outline"
+                    onClick={() => onDeleteCategory(c)}
+                    disabled={count > 0}
+                    title={
+                      count > 0
+                        ? 'Cannot delete a category that still has linked products'
+                        : 'Delete empty category'
+                    }
+                  >
+                    <Trash2 size={13} />
+                    Delete
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

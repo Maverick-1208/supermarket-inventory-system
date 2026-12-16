@@ -11,13 +11,16 @@ import {
   Printer, 
   RefreshCw,
   Clock,
-  X
+  X,
+  LayoutGrid,
+  List
 } from 'lucide-react';
 import SidebarLayout from './SidebarLayout';
 import { api } from '../services/api';
 
 export default function CashierHome({ currentUser, onLogout }) {
   const [activeTab, setActiveTab] = useState('pos');
+  const [viewMode, setViewMode] = useState('grid');
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [categoryFilter, setCategoryFilter] = useState('all');
@@ -246,9 +249,29 @@ export default function CashierHome({ currentUser, onLogout }) {
               <Search size={18} color="#2563eb" />
               <span>Product Lookup</span>
             </h3>
-            <span style={{ fontSize: '0.8rem', color: '#64748b' }}>
-              Showing {products.length} products
-            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <span className="tabular-nums" style={{ fontSize: '0.8rem', color: '#64748b' }}>
+                {products.length} items
+              </span>
+              <div className="view-toggle-group" role="group" aria-label="Product view mode">
+                <button
+                  type="button"
+                  className={`view-toggle-btn ${viewMode === 'grid' ? 'active' : ''}`}
+                  onClick={() => setViewMode('grid')}
+                  title="Tile Grid View"
+                >
+                  <LayoutGrid size={15} />
+                </button>
+                <button
+                  type="button"
+                  className={`view-toggle-btn ${viewMode === 'list' ? 'active' : ''}`}
+                  onClick={() => setViewMode('list')}
+                  title="Compact Table View"
+                >
+                  <List size={15} />
+                </button>
+              </div>
+            </div>
           </div>
 
           {/* Search & Category Filter */}
@@ -281,89 +304,154 @@ export default function CashierHome({ currentUser, onLogout }) {
             </select>
           </div>
 
-          {/* Products List Table */}
-          <div className="table-container" style={{ maxHeight: '550px', overflowY: 'auto' }}>
-            <table>
-              <thead>
-                <tr>
-                  <th>Product</th>
-                  <th>Category</th>
-                  <th>Price</th>
-                  <th>Stock Available</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {products.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} style={{ textAlign: 'center', padding: '30px', color: '#94a3b8' }}>
-                      {searchQuery.trim()
-                        ? 'Product not found. Please check the product ID or name.'
-                        : 'No active products available.'}
-                    </td>
-                  </tr>
-                ) : (
-                  products.map((p) => {
+          {viewMode === 'grid' ? (
+            <div style={{ maxHeight: '560px', overflowY: 'auto', paddingRight: 2 }}>
+              {products.length === 0 ? (
+                <div className="empty-state-box">
+                  <Search size={26} />
+                  <p>
+                    {searchQuery.trim()
+                      ? 'Product not found. Please check the product ID or name.'
+                      : 'No active products available.'}
+                  </p>
+                </div>
+              ) : (
+                <div className="pos-tile-grid">
+                  {products.map((p) => {
                     const isLow = Number(p.stock_quantity) <= Number(p.reorder_level) && Number(p.stock_quantity) > 0;
                     const isOut = Number(p.stock_quantity) === 0;
+                    const inCart = cart.find((c) => c.productId === p.product_id);
 
                     return (
-                      <tr key={p.product_id}>
-                        <td>
-                          <div style={{ fontWeight: 600, color: '#0f172a' }}>{p.name}</div>
-                          <div style={{ fontSize: '0.75rem', color: '#64748b' }}>ID: {p.product_id}</div>
-                        </td>
-                        <td>{p.category_name}</td>
-                        <td style={{ fontWeight: 600 }}>₹{Number(p.selling_price).toFixed(2)}</td>
-                        <td>
-                          {isOut ? (
-                            <span className="badge badge-out-of-stock">0 (Out of stock)</span>
-                          ) : isLow ? (
-                            <span className="badge badge-low-stock">{p.stock_quantity} (Low)</span>
-                          ) : (
-                            <span className="badge badge-sufficient">{p.stock_quantity} in stock</span>
+                      <button
+                        key={p.product_id}
+                        type="button"
+                        onClick={() => !isOut && addToCart(p)}
+                        disabled={isOut}
+                        className={`pos-product-tile ${isOut ? 'out-of-stock' : ''} ${inCart ? 'in-cart' : ''}`}
+                      >
+                        <div className="pos-tile-top">
+                          <span className="pos-tile-category">{p.category_name || 'General'}</span>
+                          {inCart && (
+                            <span className="pos-tile-qty-pill tabular-nums">{inCart.quantitySold} in bill</span>
                           )}
-                        </td>
-                        <td>
-                          <button
-                            onClick={() => addToCart(p)}
-                            disabled={isOut}
-                            className={`btn btn-sm ${isOut ? 'btn-outline' : 'btn-primary'}`}
-                            style={{ opacity: isOut ? 0.5 : 1 }}
-                          >
-                            <Plus size={14} />
-                            <span>Add</span>
-                          </button>
-                        </td>
-                      </tr>
+                        </div>
+                        <div className="pos-tile-name">{p.name}</div>
+                        <div className="pos-tile-code font-mono">{p.product_id}</div>
+                        <div className="pos-tile-bottom">
+                          <span className="pos-tile-price tabular-nums">
+                            ₹{Number(p.selling_price).toFixed(2)}
+                          </span>
+                          {isOut ? (
+                            <span className="badge badge-out-of-stock">Out</span>
+                          ) : isLow ? (
+                            <span className="badge badge-low-stock tabular-nums">{p.stock_quantity} left</span>
+                          ) : (
+                            <span className="badge badge-sufficient tabular-nums">{p.stock_quantity} left</span>
+                          )}
+                        </div>
+                      </button>
                     );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
+                  })}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="table-container" style={{ maxHeight: '550px', overflowY: 'auto' }}>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th>Category</th>
+                    <th>Price</th>
+                    <th>Stock Available</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {products.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} style={{ textAlign: 'center', padding: '30px', color: '#94a3b8' }}>
+                        {searchQuery.trim()
+                          ? 'Product not found. Please check the product ID or name.'
+                          : 'No active products available.'}
+                      </td>
+                    </tr>
+                  ) : (
+                    products.map((p) => {
+                      const isLow = Number(p.stock_quantity) <= Number(p.reorder_level) && Number(p.stock_quantity) > 0;
+                      const isOut = Number(p.stock_quantity) === 0;
+
+                      return (
+                        <tr key={p.product_id}>
+                          <td>
+                            <div style={{ fontWeight: 600, color: '#0f172a' }}>{p.name}</div>
+                            <div style={{ fontSize: '0.75rem', color: '#64748b' }}>ID: {p.product_id}</div>
+                          </td>
+                          <td>{p.category_name}</td>
+                          <td className="tabular-nums" style={{ fontWeight: 600 }}>₹{Number(p.selling_price).toFixed(2)}</td>
+                          <td>
+                            {isOut ? (
+                              <span className="badge badge-out-of-stock">0 (Out of stock)</span>
+                            ) : isLow ? (
+                              <span className="badge badge-low-stock">{p.stock_quantity} (Low)</span>
+                            ) : (
+                              <span className="badge badge-sufficient">{p.stock_quantity} in stock</span>
+                            )}
+                          </td>
+                          <td>
+                            <button
+                              onClick={() => addToCart(p)}
+                              disabled={isOut}
+                              className={`btn btn-sm ${isOut ? 'btn-outline' : 'btn-primary'}`}
+                              style={{ opacity: isOut ? 0.5 : 1 }}
+                            >
+                              <Plus size={14} />
+                              <span>Add</span>
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
 
         {/* Right Column: Active Bill & Checkout Cart */}
-        <div className="card" style={{ padding: 20, position: 'sticky', top: 88 }}>
+        <div className="card" style={{ padding: 0, overflow: 'hidden', position: 'sticky', top: 88 }}>
           <div style={{
+            background: '#0f172a',
+            color: '#ffffff',
+            padding: '16px 20px',
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'space-between',
-            marginBottom: 16,
-            paddingBottom: 12,
-            borderBottom: '1px solid #e2e8f0'
+            justifyContent: 'space-between'
           }}>
-            <h3 style={{ fontSize: '1.05rem', fontWeight: 600, color: '#0f172a', display: 'flex', alignItems: 'center', gap: 8 }}>
-              <ShoppingCart size={20} color="#059669" />
-              <span>Current Bill Items</span>
-            </h3>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <ShoppingCart size={19} color="#34d399" />
+              <div>
+                <h3 style={{ fontSize: '1rem', fontWeight: 700, color: '#ffffff', margin: 0 }}>
+                  Current Bill Summary
+                </h3>
+                <span className="tabular-nums" style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
+                  {cart.reduce((s, i) => s + i.quantitySold, 0)} units across {cart.length} {cart.length === 1 ? 'item' : 'items'}
+                </span>
+              </div>
+            </div>
             {cart.length > 0 && (
-              <button onClick={clearCart} className="btn btn-outline btn-sm" style={{ color: '#dc2626' }}>
+              <button
+                onClick={clearCart}
+                className="btn btn-sm"
+                style={{ background: 'rgba(239, 68, 68, 0.16)', color: '#fca5a5', border: '1px solid rgba(239, 68, 68, 0.35)' }}
+              >
                 Clear Bill
               </button>
             )}
           </div>
+          <div style={{ padding: 20 }}>
 
           {/* Cart Items List */}
           {cart.length === 0 ? (
@@ -511,6 +599,7 @@ export default function CashierHome({ currentUser, onLogout }) {
               </p>
             </div>
           )}
+          </div>
         </div>
       </div>
       )}
