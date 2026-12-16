@@ -1,4 +1,3 @@
-// PostgreSQL initialization and dataset seed script
 import fs from 'fs';
 import path from 'path';
 import { parse } from 'csv-parse/sync';
@@ -9,7 +8,6 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 const { Client } = pg;
-
 const dbHost = process.env.DB_HOST || 'localhost';
 const dbPort = parseInt(process.env.DB_PORT || '5432', 10);
 const dbUser = process.env.DB_USER || 'postgres';
@@ -17,46 +15,31 @@ const dbPassword = process.env.DB_PASSWORD || 'postgres';
 const dbName = process.env.DB_NAME || 'supermarket_db';
 const useSsl = process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false;
 
-const PRODUCTS_PER_CATEGORY = 15;
-
-function resolveDatasetPath() {
-    const candidates = [
+function findCsvPath() {
+    const paths = [
         process.env.BIGBASKET_CSV_PATH,
         path.resolve(process.cwd(), 'data', 'BigBasket Products.csv'),
         'D:\\BigBasket Products.csv'
     ].filter(Boolean);
-    return candidates.find((p) => fs.existsSync(p));
+    return paths.find((p) => fs.existsSync(p));
 }
 
 function loadBigBasketCatalog() {
-    const csvPath = resolveDatasetPath();
-    if (!csvPath) {
-        throw new Error('Dataset CSV not found. Set BIGBASKET_CSV_PATH in server/.env.');
-    }
+    const csvPath = findCsvPath();
+    if (!csvPath) throw new Error('Dataset CSV not found. Set BIGBASKET_CSV_PATH in server/.env.');
 
-    console.log(`Reading product dataset from ${csvPath}...`);
-    const records = parse(fs.readFileSync(csvPath, 'utf8'), {
-        columns: true,
-        skip_empty_lines: true,
-        trim: true
-    });
-
+    const rows = parse(fs.readFileSync(csvPath, 'utf8'), { columns: true, skip_empty_lines: true, trim: true });
     const byCategory = new Map();
     const seen = new Set();
 
-    for (const r of records) {
-        const rawName = (r.product || '').trim();
+    for (const r of rows) {
+        const name = (r.product || '').trim();
         const category = (r.category || '').trim();
         const brand = (r.brand || '').trim();
         const price = parseFloat(r.sale_price);
-        const rating = parseFloat(r.rating) || 0;
+        if (!name || !category || isNaN(price) || price <= 0 || price > 5000) continue;
 
-        if (!rawName || !category || isNaN(price) || price <= 0 || price > 5000) continue;
-
-        const fullName = brand && !rawName.toLowerCase().startsWith(brand.toLowerCase())
-            ? `${brand} ${rawName}`
-            : rawName;
-
+        const fullName = brand && !name.toLowerCase().startsWith(brand.toLowerCase()) ? `${brand} ${name}` : name;
         if (fullName.length > 130) continue;
 
         const key = `${category.toLowerCase()}::${fullName.toLowerCase()}`;
@@ -64,40 +47,27 @@ function loadBigBasketCatalog() {
         seen.add(key);
 
         if (!byCategory.has(category)) byCategory.set(category, []);
-        byCategory.get(category).push({
-            name: fullName,
-            category,
-            price: Number(price.toFixed(2)),
-            rating
-        });
+        byCategory.get(category).push({ name: fullName, price: Number(price.toFixed(2)), rating: parseFloat(r.rating) || 0 });
     }
 
     const categories = [...byCategory.keys()].sort();
     const selectedProducts = [];
-    let counter = 1;
+    let n = 1;
 
     for (const cat of categories) {
-        const picked = byCategory.get(cat)
-            .sort((a, b) => (b.rating - a.rating) || (a.price - b.price))
-            .slice(0, PRODUCTS_PER_CATEGORY);
-
-        picked.forEach((item, idx) => {
+        const items = byCategory.get(cat).sort((a, b) => (b.rating - a.rating) || (a.price - b.price)).slice(0, 15);
+        items.forEach((item, idx) => {
             const reorderLevel = item.price > 500 ? 6 : item.price > 150 ? 12 : 20;
-            const stockQuantity = idx % 5 === 1
-                ? Math.max(2, reorderLevel - 4)
-                : idx % 7 === 3
-                    ? reorderLevel
-                    : reorderLevel + 15 + ((counter * 7) % 35);
-
+            const stockQuantity = idx % 5 === 1 ? Math.max(2, reorderLevel - 4) : idx % 7 === 3 ? reorderLevel : reorderLevel + 15 + ((n * 7) % 35);
             selectedProducts.push({
-                product_id: `BB${String(counter).padStart(4, '0')}`,
+                product_id: `BB${String(n).padStart(4, '0')}`,
                 name: item.name,
                 category_name: cat,
                 selling_price: item.price,
                 stock_quantity: stockQuantity,
                 reorder_level: reorderLevel
             });
-            counter++;
+            n++;
         });
     }
 
@@ -105,77 +75,37 @@ function loadBigBasketCatalog() {
 }
 
 async function ensureDatabaseExists() {
-    if (process.env.DATABASE_URL) return; // Managed cloud DBs already create the database
-
-    const adminClient = new Client({
-        host: dbHost,
-        port: dbPort,
-        user: dbUser,
-        password: dbPassword,
-        database: 'postgres',
-        ssl: useSsl
-    });
-
-    await adminClient.connect();
+    if (process.env.DATABASE_URL) return;
+    const admin = new Client({ host: dbHost, port: dbPort, user: dbUser, password: dbPassword, database: 'postgres', ssl: useSsl });
+    await admin.connect();
     try {
-        const res = await adminClient.query(`SELECT 1 FROM pg_database WHERE datname = $1`, [dbName]);
-        if (res.rowCount === 0) {
-            console.log(`Creating PostgreSQL database "${dbName}"...`);
-            await adminClient.query(`CREATE DATABASE "${dbName}"`);
-        }
+        const res = await admin.query('SELECT 1 FROM pg_database WHERE datname = $1', [dbName]);
+        if (res.rowCount === 0) await admin.query(`CREATE DATABASE "${dbName}"`);
     } finally {
-        await adminClient.end();
+        await admin.end();
     }
 }
 
 async function initDB() {
     const { categories, selectedProducts } = loadBigBasketCatalog();
-    console.log(`Parsed ${categories.length} BigBasket categories and selected ${selectedProducts.length} Indian supermarket products.`);
-
-    console.log(`Connecting to PostgreSQL on ${dbHost}:${dbPort}...`);
     await ensureDatabaseExists();
 
     const client = new Client(
         process.env.DATABASE_URL
-            ? {
-                connectionString: process.env.DATABASE_URL,
-                ssl: process.env.DB_SSL === 'false' ? false : { rejectUnauthorized: false }
-            }
-            : {
-                host: dbHost,
-                port: dbPort,
-                user: dbUser,
-                password: dbPassword,
-                database: dbName,
-                ssl: useSsl
-            }
+            ? { connectionString: process.env.DATABASE_URL, ssl: process.env.DB_SSL === 'false' ? false : { rejectUnauthorized: false } }
+            : { host: dbHost, port: dbPort, user: dbUser, password: dbPassword, database: dbName, ssl: useSsl }
     );
-
     await client.connect();
 
     try {
-        console.log('Ensuring 5 core PostgreSQL tables exist...');
-
-        // 1. Category
         await client.query(`
-            CREATE TABLE IF NOT EXISTS category (
-                category_id SERIAL PRIMARY KEY,
-                category_name VARCHAR(100) NOT NULL UNIQUE
-            );
-        `);
-
-        // 2. User ("user" is quoted because user is a reserved keyword in PostgreSQL)
-        await client.query(`
+            CREATE TABLE IF NOT EXISTS category (category_id SERIAL PRIMARY KEY, category_name VARCHAR(100) NOT NULL UNIQUE);
             CREATE TABLE IF NOT EXISTS "user" (
                 user_id SERIAL PRIMARY KEY,
                 username VARCHAR(50) NOT NULL UNIQUE,
                 password_hash VARCHAR(255) NOT NULL,
                 role VARCHAR(30) NOT NULL CHECK (role IN ('STORE_MANAGER', 'INVENTORY_STAFF', 'CASHIER'))
             );
-        `);
-
-        // 3. Product
-        await client.query(`
             CREATE TABLE IF NOT EXISTS product (
                 product_id VARCHAR(50) PRIMARY KEY,
                 name VARCHAR(150) NOT NULL,
@@ -185,11 +115,7 @@ async function initDB() {
                 reorder_level INTEGER NOT NULL DEFAULT 0 CHECK (reorder_level >= 0),
                 is_active SMALLINT NOT NULL DEFAULT 1
             );
-        `);
-        await client.query(`CREATE INDEX IF NOT EXISTS idx_product_category ON product(category_id);`);
-
-        // 4. Purchase
-        await client.query(`
+            CREATE INDEX IF NOT EXISTS idx_product_category ON product(category_id);
             CREATE TABLE IF NOT EXISTS purchase (
                 purchase_id SERIAL PRIMARY KEY,
                 product_id VARCHAR(50) NOT NULL REFERENCES product(product_id) ON DELETE RESTRICT ON UPDATE CASCADE,
@@ -199,12 +125,8 @@ async function initDB() {
                 purchase_date TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 supplier_name VARCHAR(150) NOT NULL
             );
-        `);
-        await client.query(`CREATE INDEX IF NOT EXISTS idx_purchase_product ON purchase(product_id);`);
-        await client.query(`CREATE INDEX IF NOT EXISTS idx_purchase_user ON purchase(recorded_by);`);
-
-        // 5. Sale
-        await client.query(`
+            CREATE INDEX IF NOT EXISTS idx_purchase_product ON purchase(product_id);
+            CREATE INDEX IF NOT EXISTS idx_purchase_user ON purchase(recorded_by);
             CREATE TABLE IF NOT EXISTS sale (
                 sale_id SERIAL PRIMARY KEY,
                 product_id VARCHAR(50) NOT NULL REFERENCES product(product_id) ON DELETE RESTRICT ON UPDATE CASCADE,
@@ -214,116 +136,69 @@ async function initDB() {
                 sale_date TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 bill_reference VARCHAR(50) NOT NULL
             );
+            CREATE INDEX IF NOT EXISTS idx_sale_product ON sale(product_id);
+            CREATE INDEX IF NOT EXISTS idx_sale_cashier ON sale(cashier_id);
         `);
-        await client.query(`CREATE INDEX IF NOT EXISTS idx_sale_product ON sale(product_id);`);
-        await client.query(`CREATE INDEX IF NOT EXISTS idx_sale_cashier ON sale(cashier_id);`);
 
-        // Clear existing data and reset serial sequences cleanly
-        console.log('Clearing old dataset (sales, purchases, products, categories)...');
-        await client.query(`TRUNCATE TABLE sale, purchase, product, category RESTART IDENTITY CASCADE;`);
+        await client.query('TRUNCATE TABLE sale, purchase, product, category RESTART IDENTITY CASCADE;');
 
-        // Seed Staff Users
-        console.log('Ensuring staff user accounts exist...');
-        const users = [
+        const staff = [
             { username: 'manager', pass: 'manager123', role: 'STORE_MANAGER' },
             { username: 'inventory', pass: 'inventory123', role: 'INVENTORY_STAFF' },
             { username: 'cashier', pass: 'cashier123', role: 'CASHIER' }
         ];
-
-        for (const u of users) {
+        for (const u of staff) {
             const hash = await bcrypt.hash(u.pass, 10);
             await client.query(
-                `INSERT INTO "user" (username, password_hash, role) 
-                 VALUES ($1, $2, $3)
-                 ON CONFLICT (username) DO UPDATE 
-                 SET password_hash = EXCLUDED.password_hash, role = EXCLUDED.role`,
+                `INSERT INTO "user" (username, password_hash, role) VALUES ($1, $2, $3)
+                 ON CONFLICT (username) DO UPDATE SET password_hash = EXCLUDED.password_hash, role = EXCLUDED.role`,
                 [u.username, hash, u.role]
             );
         }
 
-        const userRows = (await client.query(`SELECT user_id, username FROM "user"`)).rows;
-        const userMap = {};
-        for (const u of userRows) {
-            userMap[u.username] = u.user_id;
-        }
+        const userMap = Object.fromEntries((await client.query('SELECT user_id, username FROM "user"')).rows.map(u => [u.username, u.user_id]));
 
-        // Seed BigBasket Categories
-        console.log('Seeding BigBasket categories...');
-        for (const catName of categories) {
-            await client.query(`INSERT INTO category (category_name) VALUES ($1)`, [catName]);
+        for (const c of categories) {
+            await client.query('INSERT INTO category (category_name) VALUES ($1)', [c]);
         }
+        const catMap = Object.fromEntries((await client.query('SELECT category_id, category_name FROM category')).rows.map(r => [r.category_name, r.category_id]));
 
-        const catRows = (await client.query(`SELECT category_id, category_name FROM category`)).rows;
-        const catMap = {};
-        for (const r of catRows) {
-            catMap[r.category_name] = r.category_id;
-        }
-
-        // Seed BigBasket Products
-        console.log('Seeding BigBasket Indian supermarket products...');
         for (const p of selectedProducts) {
-            const catId = catMap[p.category_name];
             await client.query(
-                `INSERT INTO product (product_id, name, category_id, selling_price, stock_quantity, reorder_level, is_active)
-                 VALUES ($1, $2, $3, $4, $5, $6, 1)`,
-                [p.product_id, p.name, catId, p.selling_price, p.stock_quantity, p.reorder_level]
+                'INSERT INTO product (product_id, name, category_id, selling_price, stock_quantity, reorder_level, is_active) VALUES ($1, $2, $3, $4, $5, $6, 1)',
+                [p.product_id, p.name, catMap[p.category_name], p.selling_price, p.stock_quantity, p.reorder_level]
             );
         }
 
-        // Seed sample Purchase History
-        console.log('Seeding sample inward purchase history...');
-        const indianSuppliers = [
-            'Metro Cash & Carry India',
-            'Reliance Retail Wholesale',
-            'Amul Dairy Cooperative',
-            'ITC Wholesale Distributors',
-            'Hindustan Unilever Depot',
-            'BigBasket B2B Supply'
-        ];
-
-        for (let i = 0; i < Math.min(8, selectedProducts.length); i++) {
-            const prod = selectedProducts[i * 15] || selectedProducts[i];
-            const cost = Number((prod.selling_price * 0.78).toFixed(2));
-            const qty = 25 + (i * 5);
-            const supplier = indianSuppliers[i % indianSuppliers.length];
-            const daysAgo = (i % 4) + 1;
+        const suppliers = ['Metro Cash & Carry India', 'Reliance Retail Wholesale', 'Amul Dairy Cooperative', 'ITC Wholesale Distributors'];
+        for (let i = 0; i < 6; i++) {
+            const p = selectedProducts[i * 15] || selectedProducts[i];
             await client.query(
                 `INSERT INTO purchase (product_id, recorded_by, quantity_received, unit_cost, purchase_date, supplier_name)
                  VALUES ($1, $2, $3, $4, NOW() - ($5 || ' days')::INTERVAL, $6)`,
-                [prod.product_id, userMap['inventory'], qty, cost, String(daysAgo), supplier]
+                [p.product_id, userMap.inventory, 25 + i * 5, Number((p.selling_price * 0.78).toFixed(2)), String((i % 4) + 1), suppliers[i % suppliers.length]]
             );
         }
 
-        // Seed sample Sales History
-        console.log('Seeding sample counter sales history...');
-        const sampleBills = [
+        const bills = [
             { billRef: 'BILL-20261207-101', idx: 15, qty: 2 },
             { billRef: 'BILL-20261207-101', idx: 90, qty: 1 },
             { billRef: 'BILL-20261208-102', idx: 45, qty: 3 },
-            { billRef: 'BILL-20261208-102', idx: 150, qty: 2 },
-            { billRef: 'BILL-20261209-103', idx: 60, qty: 1 },
-            { billRef: 'BILL-20261209-103', idx: 105, qty: 2 }
+            { billRef: 'BILL-20261209-103', idx: 60, qty: 1 }
         ];
-
-        for (const sb of sampleBills) {
-            const prod = selectedProducts[sb.idx] || selectedProducts[0];
+        for (const b of bills) {
+            const p = selectedProducts[b.idx] || selectedProducts[0];
             await client.query(
                 `INSERT INTO sale (product_id, cashier_id, quantity_sold, selling_price, sale_date, bill_reference)
                  VALUES ($1, $2, $3, $4, NOW() - INTERVAL '1 day', $5)`,
-                [prod.product_id, userMap['cashier'], sb.qty, prod.selling_price, sb.billRef]
+                [p.product_id, userMap.cashier, b.qty, p.selling_price, b.billRef]
             );
         }
 
-        console.log('PostgreSQL database initialization and seeding completed successfully!');
-    } catch (err) {
-        console.error('Error during PostgreSQL DB initialization:', err);
-        throw err;
+        console.log('Database initialized with', selectedProducts.length, 'products across', categories.length, 'categories.');
     } finally {
         await client.end();
     }
 }
 
-initDB().catch(err => {
-    console.error(err);
-    process.exit(1);
-});
+initDB().catch((err) => { console.error(err); process.exit(1); });
