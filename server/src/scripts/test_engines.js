@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import { DsaSearchEngine } from '../engines/e2_dsa/searchEngine.js';
-import { ConcurrencyCoordinator } from '../engines/e3_os/concurrencyCoordinator.js';
+import { DsaSearchEngine } from '../services/productSearch.js';
+import { ConcurrencyCoordinator } from '../services/stockLock.js';
 
 const sampleCatalog = [
     { product_id: 'BB0001', name: 'Amul Butter 100g', category_id: 2, selling_price: 58, stock_quantity: 20, reorder_level: 10, is_active: 1 },

@@ -2,13 +2,13 @@ import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 
-import authRoutes from './engines/e4_web/routes/authRoutes.js';
-import productRoutes from './engines/e4_web/routes/productRoutes.js';
-import categoryRoutes from './engines/e4_web/routes/categoryRoutes.js';
-import purchaseRoutes from './engines/e4_web/routes/purchaseRoutes.js';
-import saleRoutes from './engines/e4_web/routes/saleRoutes.js';
-import inventoryRoutes from './engines/e4_web/routes/inventoryRoutes.js';
-import reportRoutes from './engines/e4_web/routes/reportRoutes.js';
+import authRoutes from './routes/authRoutes.js';
+import productRoutes from './routes/productRoutes.js';
+import categoryRoutes from './routes/categoryRoutes.js';
+import purchaseRoutes from './routes/purchaseRoutes.js';
+import saleRoutes from './routes/saleRoutes.js';
+import inventoryRoutes from './routes/inventoryRoutes.js';
+import reportRoutes from './routes/reportRoutes.js';
 
 dotenv.config();
 
@@ -29,13 +29,7 @@ app.use('/api/reports', reportRoutes);
 app.get('/api/health', (req, res) => {
     res.json({
         status: 'UP',
-        system: 'Supermarket Inventory and Replenishment Management System',
-        engines: {
-            E1: 'DBMS — Data and Transaction Engine (Niket)',
-            E2: 'DSA — Product Search and Reorder Engine (Kanchana)',
-            E3: 'OS — Concurrency and Process Coordination Engine (Akshit)',
-            E4: 'Web Technology — Staff Interaction Engine (Naina)'
-        },
+        system: 'FreshMart Inventory and Replenishment API',
         timestamp: new Date().toISOString()
     });
 });

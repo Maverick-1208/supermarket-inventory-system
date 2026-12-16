@@ -1,6 +1,6 @@
 import express from 'express';
-import { query } from '../../e1_dbms/db.js';
-import { DsaSearchEngine } from '../../e2_dsa/searchEngine.js';
+import { query } from '../db/db.js';
+import { DsaSearchEngine } from '../services/productSearch.js';
 import { authenticateToken, requireRole } from '../middleware/auth.js';
 
 const router = express.Router();

@@ -1,5 +1,5 @@
-import { TransactionManager } from '../engines/e1_dbms/transactionManager.js';
-import pool, { query } from '../engines/e1_dbms/db.js';
+import { TransactionManager } from '../db/transactionManager.js';
+import pool, { query } from '../db/db.js';
 
 const BASE_URL = 'http://localhost:5000/api';
 

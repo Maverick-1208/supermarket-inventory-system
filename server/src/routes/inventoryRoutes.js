@@ -1,7 +1,7 @@
 import express from 'express';
-import { query } from '../../e1_dbms/db.js';
-import { DsaSearchEngine } from '../../e2_dsa/searchEngine.js';
-import { ConcurrencyCoordinator } from '../../e3_os/concurrencyCoordinator.js';
+import { query } from '../db/db.js';
+import { DsaSearchEngine } from '../services/productSearch.js';
+import { ConcurrencyCoordinator } from '../services/stockLock.js';
 import { authenticateToken } from '../middleware/auth.js';
 
 const router = express.Router();

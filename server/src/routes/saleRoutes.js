@@ -1,7 +1,7 @@
 import express from 'express';
-import { query } from '../../e1_dbms/db.js';
-import { TransactionManager } from '../../e1_dbms/transactionManager.js';
-import { ConcurrencyCoordinator } from '../../e3_os/concurrencyCoordinator.js';
+import { query } from '../db/db.js';
+import { TransactionManager } from '../db/transactionManager.js';
+import { ConcurrencyCoordinator } from '../services/stockLock.js';
 import { authenticateToken, requireRole } from '../middleware/auth.js';
 
 const router = express.Router();
