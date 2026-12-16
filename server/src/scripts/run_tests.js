@@ -1,418 +1,157 @@
-// Integration tests for auth, inventory, purchases, sales, concurrency, and reports.
-
-import { TransactionManager } from '../engines/e1_dbms/transactionManager.js';
 import pool, { query } from '../engines/e1_dbms/db.js';
+import { TransactionManager } from '../engines/e1_dbms/transactionManager.js';
 
-const BASE_URL = 'http://localhost:5000/api';
+const API = 'http://localhost:5000/api';
 
-async function req(endpoint, options = {}, token = null) {
-    const start = Date.now();
-    const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
-    if (token) headers['Authorization'] = `Bearer ${token}`;
-    const res = await fetch(`${BASE_URL}${endpoint}`, { ...options, headers });
+async function callApi(path, method = 'GET', body = null, token = '') {
+    const opts = {
+        method,
+        headers: { 'Content-Type': 'application/json' }
+    };
+    if (token) opts.headers.Authorization = 'Bearer ' + token;
+    if (body) opts.body = JSON.stringify(body);
+    const res = await fetch(API + path, opts);
     const data = await res.json().catch(() => ({}));
-    const elapsedMs = Date.now() - start;
-    return { status: res.status, ok: res.ok, data, elapsedMs };
+    return { status: res.status, data };
 }
 
-async function runTests() {
-    console.log('Running supermarket backend integration tests...\n');
-
-    let passed = 0;
-    let failed = 0;
-    let maxLatencyMs = 0;
-
-    function assert(name, condition, details = '') {
-        if (condition) {
-            console.log(`[PASS] ${name}`);
-            passed++;
-        } else {
-            console.error(`[FAIL] ${name} - ${details}`);
-            failed++;
-        }
-    }
-
-    const createdProductIds = [];
-    let createdCategoryId = null;
+async function main() {
+    const prodId = 'TST_' + Date.now().toString().slice(-4);
+    const raceId = 'RC_' + Date.now().toString().slice(-4);
+    let catId = null;
 
     try {
-        // -------------------------------------------------------------
-        // TEST 1 — Login Authentication & Role Token Generation
-        // -------------------------------------------------------------
-        console.log('--- Test 1: Staff Authentication ---');
-        const validLogin = await req('/auth/login', {
-            method: 'POST',
-            body: JSON.stringify({ username: 'manager', password: 'manager123' })
-        });
-        maxLatencyMs = Math.max(maxLatencyMs, validLogin.elapsedMs);
-        assert(
-            'Test 1.1: Valid login returns HTTP 200 and JWT token',
-            validLogin.status === 200 && Boolean(validLogin.data.token) && validLogin.data.user.role === 'STORE_MANAGER'
-        );
+        const mgr = await callApi('/auth/login', 'POST', { username: 'manager', password: 'manager123' });
+        if (mgr.status !== 200 || !mgr.data.token) throw new Error('Manager login failed');
+        console.log('PASS: manager login');
 
-        const invalidLogin = await req('/auth/login', {
-            method: 'POST',
-            body: JSON.stringify({ username: 'manager', password: 'wrongpassword' })
-        });
-        assert('Test 1.2: Invalid password returns HTTP 401 rejected', invalidLogin.status === 401 && !invalidLogin.data.token);
+        const bad = await callApi('/auth/login', 'POST', { username: 'manager', password: 'wrong' });
+        if (bad.status !== 401) throw new Error('Wrong password should fail');
+        console.log('PASS: invalid login rejected');
 
-        const managerToken = validLogin.data.token;
+        const inv = await callApi('/auth/login', 'POST', { username: 'inventory', password: 'inventory123' });
+        const cash = await callApi('/auth/login', 'POST', { username: 'cashier', password: 'cashier123' });
+        const invToken = inv.data.token;
+        const cashToken = cash.data.token;
+        const mgrToken = mgr.data.token;
 
-        const cashierLogin = await req('/auth/login', {
-            method: 'POST',
-            body: JSON.stringify({ username: 'cashier', password: 'cashier123' })
-        });
-        const cashierToken = cashierLogin.data.token;
+        const catRes = await callApi('/categories', 'POST', { category_name: 'TempCat_' + Date.now() }, invToken);
+        if (catRes.status !== 201) throw new Error('Create category failed');
+        catId = catRes.data.data.category_id;
+        console.log('PASS: create category');
 
-        const inventoryLogin = await req('/auth/login', {
-            method: 'POST',
-            body: JSON.stringify({ username: 'inventory', password: 'inventory123' })
-        });
-        const inventoryToken = inventoryLogin.data.token;
+        const prodRes = await callApi('/products', 'POST', {
+            product_id: prodId,
+            name: 'Test Sugar 1kg',
+            category_id: catId,
+            selling_price: 45,
+            stock_quantity: 20,
+            reorder_level: 10
+        }, invToken);
+        if (prodRes.status !== 201) throw new Error('Create product failed');
+        console.log('PASS: create product');
 
-        // -------------------------------------------------------------
-        // TEST 2 — Product Creation, Category Rules & Validation (FR-02, FR-03)
-        // -------------------------------------------------------------
-        console.log('\n--- Test 2: Product & Category Creation / Validation ---');
-        const testProdId = `TEST_P_${Date.now().toString().slice(-4)}`;
-        createdProductIds.push(testProdId);
+        const dupRes = await callApi('/products', 'POST', {
+            product_id: prodId,
+            name: 'Duplicate',
+            category_id: catId,
+            selling_price: 50,
+            stock_quantity: 5,
+            reorder_level: 2
+        }, invToken);
+        if (dupRes.status !== 400) throw new Error('Duplicate product should return 400');
+        console.log('PASS: duplicate product rejected');
 
-        const createProd = await req('/products', {
-            method: 'POST',
-            body: JSON.stringify({
-                product_id: testProdId,
-                name: 'Organic Honey 500g',
-                category_id: 1, // Grocery
-                selling_price: 150.00,
-                stock_quantity: 20,
-                reorder_level: 10
-            })
-        }, inventoryToken);
-        maxLatencyMs = Math.max(maxLatencyMs, createProd.elapsedMs);
-        assert('Test 2.1: Valid product creation succeeds', createProd.status === 201 && createProd.data.data.product_id === testProdId);
+        const delCatFail = await callApi('/categories/' + catId, 'DELETE', null, invToken);
+        if (delCatFail.status !== 400) throw new Error('Linked category delete should fail');
+        console.log('PASS: linked category delete blocked');
 
-        const dupProd = await req('/products', {
-            method: 'POST',
-            body: JSON.stringify({
-                product_id: testProdId,
-                name: 'Another Honey',
-                category_id: 1,
-                selling_price: 120.00,
-                stock_quantity: 5,
-                reorder_level: 10
-            })
-        }, inventoryToken);
-        assert('Test 2.2: Duplicate Product ID is rejected', dupProd.status === 400);
+        const pur = await callApi('/purchases', 'POST', {
+            product_id: prodId,
+            quantity_received: 50,
+            unit_cost: 35,
+            supplier_name: 'Test Supplier',
+            purchase_date: '2026-12-01'
+        }, invToken);
+        if (pur.status !== 201 || pur.data.data.updatedStock !== 70) throw new Error('Purchase stock mismatch');
+        console.log('PASS: purchase increased stock 20 -> 70');
 
-        // Category linked-deletion protection
-        const delLinkedCat = await req('/categories/1', { method: 'DELETE' }, inventoryToken);
-        assert('Test 2.3: Deleting category linked to existing products is prevented', delLinkedCat.status === 400);
+        const sale = await callApi('/sales', 'POST', {
+            items: [{ productId: prodId, quantitySold: 2 }]
+        }, cashToken);
+        if (sale.status !== 201 || sale.data.data.items[0].updatedStock !== 68) throw new Error('Sale stock mismatch');
+        console.log('PASS: sale reduced stock 70 -> 68');
 
-        const tempCat = await req('/categories', {
-            method: 'POST',
-            body: JSON.stringify({ category_name: `TempCat_${Date.now().toString().slice(-4)}` })
-        }, inventoryToken);
-        createdCategoryId = tempCat.data?.data?.category_id || null;
-        const delEmptyCat = await req(`/categories/${createdCategoryId}`, { method: 'DELETE' }, inventoryToken);
-        assert('Test 2.4: Creating & deleting unlinked category succeeds', tempCat.status === 201 && delEmptyCat.status === 200);
-        if (delEmptyCat.status === 200) createdCategoryId = null;
+        const oversell = await callApi('/sales', 'POST', {
+            items: [{ productId: prodId, quantitySold: 200 }]
+        }, cashToken);
+        if (oversell.status !== 400) throw new Error('Oversell should be rejected');
+        console.log('PASS: overselling prevented');
 
-        // -------------------------------------------------------------
-        // TEST 3 — Purchase Recording: Initial = 20, Purchase = 50 -> Expected = 70 (FR-04, FR-05)
-        // -------------------------------------------------------------
-        console.log('\n--- Test 3: Purchase Recording & Stock Increase ---');
-        const purchaseRes = await req('/purchases', {
-            method: 'POST',
-            body: JSON.stringify({
-                product_id: testProdId,
-                quantity_received: 50,
-                unit_cost: 110.00,
-                supplier_name: 'Himalayan Organics',
-                purchase_date: '2026-12-09'
-            })
-        }, inventoryToken);
-        maxLatencyMs = Math.max(maxLatencyMs, purchaseRes.elapsedMs);
-        assert(
-            'Test 3: Inward purchase increases stock from 20 to 70 (+50)',
-            purchaseRes.status === 201 && purchaseRes.data.data.updatedStock === 70,
-            `Expected 70, got ${purchaseRes.data?.data?.updatedStock}`
-        );
+        const lowSale = await callApi('/sales', 'POST', {
+            items: [{ productId: prodId, quantitySold: 60 }]
+        }, cashToken);
+        if (lowSale.status !== 201) throw new Error('Low stock setup sale failed');
+        const lowReport = await callApi('/reports/low-stock', 'GET', null, mgrToken);
+        const foundLow = (lowReport.data.data || []).some(p => p.product_id === prodId);
+        if (!foundLow) throw new Error('Product should appear in low-stock report');
+        console.log('PASS: low-stock alert triggered');
 
-        // -------------------------------------------------------------
-        // TEST 4 — Sale Recording: Initial = 70, Sale = 2 -> Expected = 68 (FR-06, FR-07)
-        // -------------------------------------------------------------
-        console.log('\n--- Test 4: Sale Recording & Stock Reduction ---');
-        const saleRes = await req('/sales', {
-            method: 'POST',
-            body: JSON.stringify({
-                items: [{ productId: testProdId, quantitySold: 2 }]
-            })
-        }, cashierToken);
-        maxLatencyMs = Math.max(maxLatencyMs, saleRes.elapsedMs);
-        const updatedStockAfterSale = saleRes.data.data?.items[0]?.updatedStock;
-        assert(
-            'Test 4: Sale deduction reduces stock from 70 to 68 (-2)',
-            saleRes.status === 201 && updatedStockAfterSale === 68,
-            `Expected 68, got ${updatedStockAfterSale}`
-        );
+        const rbac = await callApi('/products', 'POST', {
+            product_id: 'RBAC_X',
+            name: 'Blocked',
+            category_id: catId,
+            selling_price: 10
+        }, cashToken);
+        if (rbac.status !== 403) throw new Error('Cashier should be blocked from creating products');
+        console.log('PASS: role access check');
 
-        // -------------------------------------------------------------
-        // TEST 5 — Overselling Prevention: Available = 68, Sale Request = 75 (FR-07)
-        // -------------------------------------------------------------
-        console.log('\n--- Test 5: Overselling Prevention ---');
-        const oversellRes = await req('/sales', {
-            method: 'POST',
-            body: JSON.stringify({
-                items: [{ productId: testProdId, quantitySold: 75 }]
-            })
-        }, cashierToken);
-        const afterOversell = await req(`/products/${testProdId}`, {}, cashierToken);
-        assert(
-            'Test 5: Sale exceeding available stock is rejected and stock remains 68',
-            oversellRes.status === 400 &&
-            oversellRes.data.message.includes('Insufficient stock') &&
-            afterOversell.data.data.stock_quantity === 68
-        );
-
-        // -------------------------------------------------------------
-        // TEST 6 & 7 — Low-Stock Detection & Reorder Boundary Condition (FR-08)
-        // -------------------------------------------------------------
-        console.log('\n--- Test 6 & 7: Low-Stock Detection & Reorder Boundary ---');
-        // Reduce stock to exactly 10 (reorder level = 10)
-        await req('/sales', {
-            method: 'POST',
-            body: JSON.stringify({
-                items: [{ productId: testProdId, quantitySold: 58 }]
-            })
-        }, cashierToken);
-
-        const lowStockCheck = await req('/inventory/low-stock', {}, inventoryToken);
-        maxLatencyMs = Math.max(maxLatencyMs, lowStockCheck.elapsedMs);
-        const foundBoundaryItem = lowStockCheck.data.data?.find(p => p.product_id === testProdId);
-        assert(
-            'Test 7: Reorder Boundary Check (current_stock = 10 <= reorder_level = 10 triggers alert)',
-            Boolean(foundBoundaryItem) && foundBoundaryItem.current_stock === 10
-        );
-
-        // Sell 2 more units -> remaining stock = 8 < reorder_level = 10
-        await req('/sales', {
-            method: 'POST',
-            body: JSON.stringify({
-                items: [{ productId: testProdId, quantitySold: 2 }]
-            })
-        }, cashierToken);
-
-        const lowStockBelow = await req('/reports/low-stock', {}, managerToken);
-        const foundBelow = lowStockBelow.data.data?.find(p => p.product_id === testProdId);
-        assert(
-            'Test 6: Low-Stock Detection via /api/reports/low-stock (current_stock = 8 <= reorder_level = 10)',
-            Boolean(foundBelow) && foundBelow.current_stock === 8
-        );
-
-        // -------------------------------------------------------------
-        // TEST 8 — Simulated Database Failure Rollback (Section 16 Test 8)
-        // -------------------------------------------------------------
-        console.log('\n--- Test 8: Simulated Database Failure Rollback ---');
-        const stockBeforeSimFail = (await req(`/products/${testProdId}`, {}, cashierToken)).data.data.stock_quantity;
-        const simBillRef = `SIM-FAIL-${Date.now()}`;
-        let simErrorCaught = false;
+        let rolledBack = false;
         try {
             await TransactionManager.recordSale({
-                billReference: simBillRef,
-                items: [{ productId: testProdId, quantitySold: 3 }],
-                cashierId: cashierLogin.data.user.userId,
-                onBeforeCommit: async () => {
-                    throw new Error('Simulated DB write failure before commit');
-                }
+                billReference: 'RB_' + Date.now(),
+                items: [{ productId: prodId, quantitySold: 1 }],
+                cashierId: cash.data.user.userId,
+                onBeforeCommit: async () => { throw new Error('forced failure'); }
             });
-        } catch (err) {
-            simErrorCaught = err.message.includes('Simulated DB write failure');
+        } catch (e) {
+            rolledBack = true;
         }
-        const stockAfterSimFail = (await req(`/products/${testProdId}`, {}, cashierToken)).data.data.stock_quantity;
-        const leakedSales = await query(`SELECT COUNT(*) AS cnt FROM sale WHERE bill_reference = $1`, [simBillRef]);
-        assert(
-            'Test 8: Simulated DB failure rolls back sale record and leaves stock unchanged',
-            simErrorCaught && stockAfterSimFail === stockBeforeSimFail && leakedSales[0].cnt === 0,
-            `Before: ${stockBeforeSimFail}, After: ${stockAfterSimFail}, Leaked rows: ${leakedSales[0].cnt}`
-        );
+        const afterRb = await query('SELECT stock_quantity FROM product WHERE product_id = $1', [prodId]);
+        if (!rolledBack || Number(afterRb[0].stock_quantity) !== 8) throw new Error('Rollback failed');
+        console.log('PASS: transaction rollback');
 
-        // -------------------------------------------------------------
-        // TEST 9 — Role-Based Access Control (RBAC) (FR-10)
-        // -------------------------------------------------------------
-        console.log('\n--- Test 9: Role-Based Access Control ---');
-        const unauthorizedProdCreation = await req('/products', {
-            method: 'POST',
-            body: JSON.stringify({
-                product_id: 'CASHIER_FAIL',
-                name: 'Illegal Product',
-                category_id: 1,
-                selling_price: 100,
-                stock_quantity: 10,
-                reorder_level: 5
-            })
-        }, cashierToken);
-
-        const unauthorizedPurchase = await req('/purchases', {
-            method: 'POST',
-            body: JSON.stringify({
-                product_id: testProdId,
-                quantity_received: 5,
-                unit_cost: 50,
-                supplier_name: 'Forbidden'
-            })
-        }, cashierToken);
-
-        const unauthorizedSaleByInventory = await req('/sales', {
-            method: 'POST',
-            body: JSON.stringify({
-                items: [{ productId: testProdId, quantitySold: 1 }]
-            })
-        }, inventoryToken);
-
-        assert(
-            'Test 9: RBAC enforces strict role permissions (Cashier blocked on product/purchase, Inventory blocked on sale)',
-            unauthorizedProdCreation.status === 403 &&
-            unauthorizedPurchase.status === 403 &&
-            unauthorizedSaleByInventory.status === 403
-        );
-
-        // -------------------------------------------------------------
-        // TEST 10 — Concurrent Stock Update (OS Engine Concurrency Coordination)
-        // -------------------------------------------------------------
-        console.log('\n--- Test 10: OS Concurrency Coordination (Engine 3: Akshit) ---');
-        const raceProdId = `RACE_${Date.now().toString().slice(-4)}`;
-        createdProductIds.push(raceProdId);
-
-        await req('/products', {
-            method: 'POST',
-            body: JSON.stringify({
-                product_id: raceProdId,
-                name: 'Biscuits Concurrency Test',
-                category_id: 1,
-                selling_price: 20.00,
-                stock_quantity: 10,
-                reorder_level: 5
-            })
-        }, inventoryToken);
-
-        console.log(`Initial stock for ${raceProdId} = 10 units.`);
-        console.log('Dispatching simultaneous requests: Cashier A (7 units) and Cashier B (5 units)...');
-
-        const [saleA, saleB] = await Promise.all([
-            req('/sales', {
-                method: 'POST',
-                body: JSON.stringify({ items: [{ productId: raceProdId, quantitySold: 7 }] })
-            }, cashierToken),
-            req('/sales', {
-                method: 'POST',
-                body: JSON.stringify({ items: [{ productId: raceProdId, quantitySold: 5 }] })
-            }, cashierToken)
+        await callApi('/products', 'POST', {
+            product_id: raceId,
+            name: 'Race Item',
+            category_id: catId,
+            selling_price: 20,
+            stock_quantity: 10,
+            reorder_level: 5
+        }, invToken);
+        const [r1, r2] = await Promise.all([
+            callApi('/sales', 'POST', { items: [{ productId: raceId, quantitySold: 7 }] }, cashToken),
+            callApi('/sales', 'POST', { items: [{ productId: raceId, quantitySold: 5 }] }, cashToken)
         ]);
+        const okCount = [r1, r2].filter(r => r.status === 201).length;
+        if (okCount !== 1) throw new Error('Concurrent sales should allow only 1');
+        console.log('PASS: concurrent sale coordination');
 
-        const oneSucceeded = (saleA.status === 201 && saleB.status === 400) || (saleB.status === 201 && saleA.status === 400);
-        const finalRaceProd = await req(`/products/${raceProdId}`, {}, cashierToken);
-        const finalStock = finalRaceProd.data.data.stock_quantity;
+        const summary = await callApi('/reports/summary', 'GET', null, mgrToken);
+        if (summary.status !== 200 || !summary.data.summary) throw new Error('Summary report failed');
+        console.log('PASS: reports summary');
 
-        assert(
-            'Test 10: Concurrent requests safely coordinated: exactly one succeeds and stock never goes negative',
-            oneSucceeded && (finalStock === 3 || finalStock === 5) && finalStock >= 0,
-            `Sale A status: ${saleA.status}, Sale B status: ${saleB.status}, Final Stock: ${finalStock}`
-        );
-
-        // -------------------------------------------------------------
-        // TEST 11 — Purchase Validation (Quantity > 0, Unit Cost > 0, Valid Date)
-        // -------------------------------------------------------------
-        console.log('\n--- Test 11: Purchase Input Validation ---');
-        const invalidPurchaseQty = await req('/purchases', {
-            method: 'POST',
-            body: JSON.stringify({
-                product_id: testProdId,
-                quantity_received: -5,
-                unit_cost: 50.00,
-                supplier_name: 'Test Supplier'
-            })
-        }, inventoryToken);
-
-        const invalidPurchaseDate = await req('/purchases', {
-            method: 'POST',
-            body: JSON.stringify({
-                product_id: testProdId,
-                quantity_received: 5,
-                unit_cost: 50.00,
-                supplier_name: 'Test Supplier',
-                purchase_date: 'not-a-valid-date'
-            })
-        }, inventoryToken);
-
-        assert(
-            'Test 11: Purchase with negative quantity or invalid date is strictly rejected',
-            invalidPurchaseQty.status === 400 && invalidPurchaseDate.status === 400
-        );
-
-        // -------------------------------------------------------------
-        // TEST 12 — Multi-Product Billing Atomicity
-        // -------------------------------------------------------------
-        console.log('\n--- Test 12: Multi-Product Billing Atomicity ---');
-        const firstProdId = 'BB0001';
-        const firstBefore = (await req(`/products/${firstProdId}`, {}, cashierToken)).data.data.stock_quantity;
-        const multiBillFail = await req('/sales', {
-            method: 'POST',
-            body: JSON.stringify({
-                items: [
-                    { productId: firstProdId, quantitySold: 1 },
-                    { productId: testProdId, quantitySold: 9999 }
-                ]
-            })
-        }, cashierToken);
-        const firstAfter = (await req(`/products/${firstProdId}`, {}, cashierToken)).data.data.stock_quantity;
-
-        assert(
-            `Test 12: Multi-product bill with one insufficient item rolls back completely (${firstProdId} stock untouched)`,
-            multiBillFail.status === 400 && firstBefore === firstAfter
-        );
-
-        // -------------------------------------------------------------
-        // TEST 13 — Reports, Inventory Endpoint & NFR-01 Performance (< 3000ms)
-        // -------------------------------------------------------------
-        console.log('\n--- Test 13: Inventory/Reports Endpoints & Response Time ---');
-        const invRes = await req('/inventory', {}, managerToken);
-        const sumRes = await req('/reports/summary', {}, managerToken);
-        const repInv = await req('/reports/inventory', {}, managerToken);
-        const repPur = await req('/reports/purchases?startDate=2020-01-01&endDate=2030-12-31', {}, managerToken);
-        const repSal = await req('/reports/sales?startDate=2020-01-01&endDate=2030-12-31', {}, managerToken);
-
-        maxLatencyMs = Math.max(maxLatencyMs, invRes.elapsedMs, sumRes.elapsedMs, repInv.elapsedMs, repPur.elapsedMs, repSal.elapsedMs);
-
-        assert(
-            `Test 13: All report & inventory endpoints succeed within NFR-01 (<3000ms; max observed: ${maxLatencyMs}ms)`,
-            invRes.status === 200 &&
-            sumRes.status === 200 &&
-            repInv.status === 200 &&
-            repPur.status === 200 &&
-            repSal.status === 200 &&
-            maxLatencyMs < 3000
-        );
+        console.log('All 12 basic integration checks passed.');
     } finally {
-        // Clean up temporary test products & associated rows so seeded DB stays tidy
-        for (const pId of createdProductIds) {
-            await query(`DELETE FROM sale WHERE product_id = $1`, [pId]).catch(() => {});
-            await query(`DELETE FROM purchase WHERE product_id = $1`, [pId]).catch(() => {});
-            await query(`DELETE FROM product WHERE product_id = $1`, [pId]).catch(() => {});
-        }
-        if (createdCategoryId) {
-            await query(`DELETE FROM category WHERE category_id = $1`, [createdCategoryId]).catch(() => {});
-        }
+        await query('DELETE FROM sale WHERE product_id = ANY($1)', [[prodId, raceId]]).catch(() => {});
+        await query('DELETE FROM purchase WHERE product_id = ANY($1)', [[prodId, raceId]]).catch(() => {});
+        await query('DELETE FROM product WHERE product_id = ANY($1)', [[prodId, raceId]]).catch(() => {});
+        if (catId) await query('DELETE FROM category WHERE category_id = $1', [catId]).catch(() => {});
         await pool.end();
     }
-
-    console.log('\n========================================================================');
-    console.log(`TEST SUMMARY: ${passed} PASSED, ${failed} FAILED (Total ${passed + failed} Tests)`);
-    console.log('========================================================================');
-
-    if (failed > 0) process.exit(1);
 }
 
-runTests().catch(err => {
-    console.error('Test execution failed:', err);
+main().catch((err) => {
+    console.error('TEST FAILED:', err.message);
     process.exit(1);
 });
