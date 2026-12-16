@@ -155,8 +155,8 @@ tr:last-child td { border-bottom: none; }
 .sidebar-close-btn { display: none; color: #94a3b8; }
 .sidebar-backdrop { display: none; }
 
-.main-workspace { flex: 1; margin-left: 250px; display: flex; flex-direction: column; min-width: 0; }
-.topbar {
+.workspace-main { flex: 1; margin-left: 250px; display: flex; flex-direction: column; min-width: 0; }
+.workspace-topbar {
   background: #fff;
   border-bottom: 1px solid #e2e8f0;
   padding: 14px 24px;
@@ -168,12 +168,8 @@ tr:last-child td { border-bottom: none; }
   top: 0;
   z-index: 100;
 }
-.topbar-left { display: flex; align-items: center; gap: 12px; }
-.topbar-menu-btn { display: none; padding: 6px; border: 1px solid #cbd5e1; border-radius: 8px; }
-.topbar-title { font-size: 1.15rem; font-weight: 700; }
-.topbar-subtitle { font-size: 0.8rem; color: #64748b; }
-.topbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.page-content { padding: 22px 24px; flex: 1; }
+.mobile-menu-btn { display: none; padding: 6px; border: 1px solid #cbd5e1; border-radius: 8px; }
+.workspace-body { padding: 22px 24px; flex: 1; }
 
 .login-split { min-height: 100vh; display: grid; grid-template-columns: 1fr 1fr; background: #fff; }
 .login-brand-panel { background: #0f172a; color: #f8fafc; padding: 40px 48px; display: flex; flex-direction: column; justify-content: space-between; }
@@ -248,11 +244,11 @@ tr:last-child td { border-bottom: none; }
 
 @media (max-width: 960px) {
   .sidebar { transform: translateX(-100%); }
-  .sidebar.sidebar-open { transform: translateX(0); }
+  .sidebar.open { transform: translateX(0); }
   .sidebar-close-btn { display: block; }
   .sidebar-backdrop { display: block; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); z-index: 150; }
-  .main-workspace { margin-left: 0; }
-  .topbar-menu-btn { display: inline-flex; }
+  .workspace-main { margin-left: 0; }
+  .mobile-menu-btn { display: inline-flex; }
   .login-split { grid-template-columns: 1fr; }
   .login-brand-panel { display: none; }
   .login-mobile-brand { display: flex; }
@@ -260,6 +256,6 @@ tr:last-child td { border-bottom: none; }
 }
 
 @media print {
-  .sidebar, .topbar, .no-print { display: none !important; }
-  .main-workspace { margin-left: 0; }
+  .sidebar, .workspace-topbar, .no-print { display: none !important; }
+  .workspace-main { margin-left: 0; }
 }
