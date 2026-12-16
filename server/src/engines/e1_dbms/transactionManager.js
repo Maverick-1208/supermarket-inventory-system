@@ -1,14 +1,17 @@
+// Atomic purchase & multi-product sale transactions (E1 - DBMS)
+
 import { getConnection } from './db.js';
 
 export class TransactionManager {
-
+    // Record supplier purchase and increment product stock in one transaction
     static async recordPurchase({ productId, quantityReceived, unitCost, supplierName, purchaseDate, recordedBy }) {
         const client = await getConnection();
         try {
             await client.query('BEGIN');
 
+            // 1. Fetch and lock product row
             const prodRes = await client.query(
-                `SELECT product_id, name, stock_quantity, reorder_level, is_active
+                `SELECT product_id, name, stock_quantity, reorder_level, is_active 
                  FROM product WHERE product_id = $1 FOR UPDATE`,
                 [productId]
             );
@@ -36,6 +39,7 @@ export class TransactionManager {
                 throw new Error("Supplier name cannot be empty.");
             }
 
+            // Validate purchase date if supplied; otherwise default to current timestamp
             let formattedDate = null;
             if (purchaseDate !== undefined && purchaseDate !== null && String(purchaseDate).trim() !== '') {
                 const parsed = new Date(purchaseDate);
@@ -51,6 +55,7 @@ export class TransactionManager {
                 }
             }
 
+            // 2. Insert into purchase table
             let purchaseResult;
             if (formattedDate) {
                 purchaseResult = await client.query(
@@ -68,12 +73,14 @@ export class TransactionManager {
                 );
             }
 
+            // 3. Update product stock quantity
             const newStock = oldStock + qty;
             await client.query(
                 `UPDATE product SET stock_quantity = $1 WHERE product_id = $2`,
                 [newStock, productId]
             );
 
+            // 4. Commit atomic transaction
             await client.query('COMMIT');
 
             return {
@@ -95,11 +102,18 @@ export class TransactionManager {
         }
     }
 
+    /**
+     * WORKFLOW B — SALES / CHECKOUT RECORDING
+     * Supports Multi-Product Billing sharing one bill_reference.
+     * All items must pass validation, or the complete bill is rolled back.
+     * Reads authoritative selling_price and stock_quantity from PostgreSQL.
+     */
     static async recordSale({ billReference, items, cashierId, onBeforeCommit = null }) {
         if (!items || !Array.isArray(items) || items.length === 0) {
             throw new Error("Sale must contain at least one product item.");
         }
 
+        // Aggregate quantities by productId so duplicate lines in one bill are checked cumulatively
         const aggregatedMap = new Map();
         for (const rawItem of items) {
             if (!rawItem || !rawItem.productId) {
@@ -113,6 +127,7 @@ export class TransactionManager {
             aggregatedMap.set(rawItem.productId, prevQty + qtySold);
         }
 
+        // Sort productIds to maintain deterministic lock acquisition order (prevents DB deadlocks)
         const sortedEntries = [...aggregatedMap.entries()].sort((a, b) => a[0].localeCompare(b[0]));
 
         const client = await getConnection();
@@ -121,6 +136,7 @@ export class TransactionManager {
 
             const processedDetails = [];
 
+            // Verify stock and lock product rows before inserting sale lines
             for (const [productId, qtySold] of sortedEntries) {
                 const prodRes = await client.query(
                     `SELECT product_id, name, selling_price, stock_quantity, reorder_level, is_active
@@ -160,6 +176,7 @@ export class TransactionManager {
                 });
             }
 
+            // Insert sale line items and update product stock
             const saleIds = [];
             let totalBillAmount = 0;
 
@@ -180,10 +197,12 @@ export class TransactionManager {
                 totalBillAmount += (item.sellingPrice * item.quantitySold);
             }
 
+            // Optional hook for testing simulated DB failures prior to commit
             if (typeof onBeforeCommit === 'function') {
                 await onBeforeCommit(client);
             }
 
+            // Commit transaction
             await client.query('COMMIT');
 
             return {

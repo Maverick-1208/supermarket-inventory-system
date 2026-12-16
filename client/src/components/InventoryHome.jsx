@@ -200,6 +200,7 @@ export default function InventoryHome({ currentUser, onLogout }) {
     }
   };
 
+  // Toggle product active/inactive status
   const handleToggleDeactivate = async (productId) => {
     setErrorMsg('');
     setSuccessMsg('');
@@ -238,6 +239,7 @@ export default function InventoryHome({ currentUser, onLogout }) {
     }
   };
 
+  // Delete category (blocked if linked to any products)
   const handleDeleteCategory = async (category) => {
     setErrorMsg('');
     setSuccessMsg('');
@@ -301,7 +303,7 @@ export default function InventoryHome({ currentUser, onLogout }) {
       }
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
-
+        {/* KPI Overview Grid */}
         <div className="kpi-grid" style={{ marginBottom: 0 }}>
           <div className="kpi-card">
             <div className="kpi-icon" style={{ background: '#eff6ff', color: '#2563eb' }}>
@@ -384,44 +386,7 @@ export default function InventoryHome({ currentUser, onLogout }) {
           </div>
         )}
 
-        <div className="guide-strip">
-          <button
-            type="button"
-            className={`guide-step ${activeTab === 'low-stock' ? 'active' : ''}`}
-            onClick={() => setActiveTab('low-stock')}
-          >
-            <span className="guide-step-num">1</span>
-            <div>
-              <div className="guide-step-title">Check Low-Stock Items</div>
-              <div className="guide-step-desc">Review products at or below reorder level</div>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            className="guide-step"
-            onClick={() => openPurchaseModal(null)}
-          >
-            <span className="guide-step-num">2</span>
-            <div>
-              <div className="guide-step-title">Record Supplier Delivery</div>
-              <div className="guide-step-desc">Enter received quantity to increase stock</div>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            className={`guide-step ${activeTab === 'products' ? 'active' : ''}`}
-            onClick={() => setActiveTab('products')}
-          >
-            <span className="guide-step-num">3</span>
-            <div>
-              <div className="guide-step-title">Keep Catalog Updated</div>
-              <div className="guide-step-desc">Adjust prices, reorder levels, or categories</div>
-            </div>
-          </button>
-        </div>
-
+        {/* Active Panel */}
         <div className="card" style={{ padding: 20 }}>
           {activeTab === 'low-stock' && (
             <LowStockPanel lowStockList={lowStockList} onRestock={openPurchaseModal} />

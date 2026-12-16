@@ -1,3 +1,5 @@
+// PostgreSQL connection pool and query helpers (E1 - DBMS)
+
 import pg from 'pg';
 import dotenv from 'dotenv';
 
@@ -5,6 +7,7 @@ dotenv.config();
 
 const { Pool, types } = pg;
 
+// Return PostgreSQL NUMERIC/DECIMAL (OID 1700) and INT8/BIGINT (OID 20) as JS Numbers
 types.setTypeParser(1700, (val) => (val === null ? null : parseFloat(val)));
 types.setTypeParser(20, (val) => (val === null ? null : parseInt(val, 10)));
 
@@ -26,11 +29,13 @@ const poolConfig = process.env.DATABASE_URL
 
 const pool = new Pool(poolConfig);
 
+// Helper for single query execution using pool
 export async function query(sql, params = []) {
     const result = await pool.query(sql, params);
     return result.rows;
 }
 
+// Helper to acquire a dedicated client for atomic multi-statement transactions
 export async function getConnection() {
     return await pool.connect();
 }

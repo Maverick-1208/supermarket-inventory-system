@@ -1,27 +1,36 @@
+/**
+ * Reports and Dashboard Summary Routes (FR-09)
+ * Used primarily by STORE_MANAGER and INVENTORY_STAFF
+ */
+
 import express from 'express';
-import { query } from '../db/db.js';
-import { DsaSearchEngine } from '../services/productSearch.js';
+import { query } from '../../e1_dbms/db.js';
+import { DsaSearchEngine } from '../../e2_dsa/searchEngine.js';
 import { authenticateToken, requireRole } from '../middleware/auth.js';
 
 const router = express.Router();
 
+// GET /api/reports/summary - Key Performance Indicators for Store Manager Dashboard
 router.get('/summary', authenticateToken, async (req, res) => {
     try {
-
+        // Total products & stock units
         const [prodStats] = await query(`
-            SELECT COUNT(*) AS total_products,
-                   COALESCE(SUM(stock_quantity), 0) AS total_stock_units
+            SELECT COUNT(*) AS total_products, 
+                   COALESCE(SUM(stock_quantity), 0) AS total_stock_units 
             FROM product WHERE is_active = 1
         `);
 
+        // Total categories
         const [catStats] = await query(`SELECT COUNT(*) AS total_categories FROM category`);
 
+        // Total purchases & expense
         const [purchaseStats] = await query(`
             SELECT COUNT(*) AS total_purchases_count,
                    COALESCE(SUM(quantity_received * unit_cost), 0) AS total_purchase_amount
             FROM purchase
         `);
 
+        // Total sales & revenue
         const [saleStats] = await query(`
             SELECT COUNT(*) AS total_sales_count,
                    COUNT(DISTINCT bill_reference) AS total_bills_count,
@@ -29,12 +38,14 @@ router.get('/summary', authenticateToken, async (req, res) => {
             FROM sale
         `);
 
+        // Low stock count & stock health breakdown via DSA evaluation
         const allProducts = await query(`SELECT product_id, name, stock_quantity, reorder_level FROM product WHERE is_active = 1`);
         const lowStockItems = DsaSearchEngine.identifyLowStock(allProducts);
         const outOfStockCount = allProducts.filter(p => Number(p.stock_quantity) === 0).length;
         const lowOnlyCount = lowStockItems.length - outOfStockCount;
         const sufficientCount = allProducts.length - lowStockItems.length;
 
+        // Category-wise inventory valuation & stock units
         const categoryInventory = await query(`
             SELECT c.category_name,
                    COUNT(p.product_id) AS product_count,
@@ -46,6 +57,7 @@ router.get('/summary', authenticateToken, async (req, res) => {
             ORDER BY total_valuation DESC
         `);
 
+        // Category-wise sales revenue
         const salesByCategory = await query(`
             SELECT c.category_name,
                    COALESCE(SUM(s.quantity_sold * s.selling_price), 0) AS revenue,
@@ -57,8 +69,9 @@ router.get('/summary', authenticateToken, async (req, res) => {
             ORDER BY revenue DESC
         `);
 
+        // Recent purchases
         const recentPurchases = await query(`
-            SELECT p.purchase_id, prod.name AS product_name, p.quantity_received,
+            SELECT p.purchase_id, prod.name AS product_name, p.quantity_received, 
                    p.unit_cost, (p.quantity_received * p.unit_cost) AS total_cost,
                    p.supplier_name, p.purchase_date
             FROM purchase p
@@ -66,26 +79,15 @@ router.get('/summary', authenticateToken, async (req, res) => {
             ORDER BY p.purchase_date DESC LIMIT 5
         `);
 
+        // Recent sales
         const recentSales = await query(`
-            SELECT s.sale_id, prod.name AS product_name, s.quantity_sold,
+            SELECT s.sale_id, prod.name AS product_name, s.quantity_sold, 
                    s.selling_price, (s.quantity_sold * s.selling_price) AS line_total,
                    s.bill_reference, s.sale_date, u.username AS cashier_name
             FROM sale s
             JOIN product prod ON s.product_id = prod.product_id
             JOIN "user" u ON s.cashier_id = u.user_id
             ORDER BY s.sale_date DESC LIMIT 5
-        `);
-
-        const cashierPerformance = await query(`
-            SELECT u.user_id, u.username AS cashier_name,
-                   COUNT(DISTINCT s.bill_reference) AS bills_count,
-                   COALESCE(SUM(s.quantity_sold), 0) AS units_sold,
-                   COALESCE(SUM(s.quantity_sold * s.selling_price), 0) AS total_revenue
-            FROM "user" u
-            LEFT JOIN sale s ON u.user_id = s.cashier_id
-            WHERE u.role = 'CASHIER'
-            GROUP BY u.user_id, u.username
-            ORDER BY total_revenue DESC, u.username ASC
         `);
 
         return res.json({
@@ -109,8 +111,7 @@ router.get('/summary', authenticateToken, async (req, res) => {
             categoryInventory,
             salesByCategory,
             recentPurchases,
-            recentSales,
-            cashierPerformance
+            recentSales
         });
     } catch (error) {
         console.error("Dashboard summary error:", error);
@@ -118,13 +119,14 @@ router.get('/summary', authenticateToken, async (req, res) => {
     }
 });
 
+// GET /api/reports/inventory - Complete inventory status report
 router.get('/inventory', authenticateToken, async (req, res) => {
     try {
         const inventory = await query(`
-            SELECT p.product_id, p.name, c.category_name, p.selling_price,
+            SELECT p.product_id, p.name, c.category_name, p.selling_price, 
                    p.stock_quantity, p.reorder_level,
                    (p.stock_quantity * p.selling_price) AS inventory_valuation,
-                   CASE
+                   CASE 
                        WHEN p.stock_quantity = 0 THEN 'OUT_OF_STOCK'
                        WHEN p.stock_quantity <= p.reorder_level THEN 'LOW_STOCK'
                        ELSE 'SUFFICIENT'
@@ -142,6 +144,7 @@ router.get('/inventory', authenticateToken, async (req, res) => {
     }
 });
 
+// GET /api/reports/low-stock - Low-stock replenishment report (FR-08, FR-09)
 router.get('/low-stock', authenticateToken, async (req, res) => {
     try {
         const rawProducts = await query(`
@@ -164,6 +167,7 @@ router.get('/low-stock', authenticateToken, async (req, res) => {
     }
 });
 
+// GET /api/reports/purchases - Purchase history report
 router.get('/purchases', authenticateToken, async (req, res) => {
     try {
         const { startDate, endDate } = req.query;
@@ -208,6 +212,7 @@ router.get('/purchases', authenticateToken, async (req, res) => {
     }
 });
 
+// GET /api/reports/sales - Sales history report
 router.get('/sales', authenticateToken, async (req, res) => {
     try {
         const { startDate, endDate } = req.query;

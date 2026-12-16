@@ -37,7 +37,7 @@ export default function SidebarLayout({
 
   return (
     <div className="app-shell">
-
+      {/* Mobile Backdrop */}
       {mobileOpen && (
         <div
           className="sidebar-backdrop no-print"
@@ -45,8 +45,9 @@ export default function SidebarLayout({
         />
       )}
 
+      {/* Contrasting Dark Sidebar */}
       <aside className={`sidebar no-print ${mobileOpen ? 'open' : ''}`}>
-
+        {/* Brand */}
         <div className="sidebar-brand">
           <div style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
             <div style={{
@@ -81,6 +82,7 @@ export default function SidebarLayout({
           </button>
         </div>
 
+        {/* Navigation Links */}
         <div className="sidebar-section-label">Workspace</div>
         <nav className="sidebar-nav">
           {navItems.map((item) => {
@@ -110,6 +112,7 @@ export default function SidebarLayout({
           })}
         </nav>
 
+        {/* Bottom User Profile & Logout */}
         <div className="sidebar-footer">
           <div style={{
             display: 'flex',
@@ -172,8 +175,9 @@ export default function SidebarLayout({
         </div>
       </aside>
 
+      {/* Main Content Area */}
       <div className="workspace-main">
-
+        {/* Clean Top Header Bar */}
         <header className="workspace-topbar no-print">
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <button
@@ -202,6 +206,7 @@ export default function SidebarLayout({
           )}
         </header>
 
+        {/* Scrollable Workspace Body */}
         <main className="workspace-body">
           {children}
         </main>

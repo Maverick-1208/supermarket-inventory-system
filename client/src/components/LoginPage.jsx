@@ -34,9 +34,9 @@ export default function LoginPage({ onLoginSuccess }) {
 
   return (
     <div className="login-split">
-
+      {/* Left Brand / Store Operations Panel */}
       <div className="login-brand-panel">
-
+        {/* Top Wordmark */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <div style={{
             width: 40,
@@ -60,6 +60,7 @@ export default function LoginPage({ onLoginSuccess }) {
           </div>
         </div>
 
+        {/* Middle Operational Summary */}
         <div style={{ maxWidth: 440, margin: '48px 0' }}>
           <h1 style={{
             fontSize: '2.15rem',
@@ -75,33 +76,58 @@ export default function LoginPage({ onLoginSuccess }) {
             Manage daily counter billing, track supplier deliveries, and keep shelves stocked across every department.
           </p>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14 }}>
-              <ShoppingBag size={18} color="#2dd4bf" style={{ flexShrink: 0, marginTop: 2 }} />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 14,
+              padding: '12px 14px',
+              borderRadius: 10,
+              background: 'rgba(255, 255, 255, 0.04)',
+              border: '1px solid rgba(255, 255, 255, 0.08)'
+            }}>
+              <ShoppingBag size={18} color="#34d399" style={{ flexShrink: 0 }} />
               <div>
-                <div style={{ fontSize: '0.88rem', fontWeight: 600, color: '#f1f5f9' }}>Multi-Counter Checkout</div>
-                <div style={{ fontSize: '0.79rem', color: '#94a3b8' }}>Live stock checks across Cashier 1, Cashier 2 &amp; Cashier 3</div>
+                <div style={{ fontSize: '0.86rem', fontWeight: 600, color: '#e2e8f0' }}>Checkout &amp; Billing</div>
+                <div style={{ fontSize: '0.78rem', color: '#94a3b8' }}>Live stock validation, multi-item bills &amp; instant receipts</div>
               </div>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14 }}>
-              <PackageCheck size={18} color="#2dd4bf" style={{ flexShrink: 0, marginTop: 2 }} />
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 14,
+              padding: '12px 14px',
+              borderRadius: 10,
+              background: 'rgba(255, 255, 255, 0.04)',
+              border: '1px solid rgba(255, 255, 255, 0.08)'
+            }}>
+              <PackageCheck size={18} color="#34d399" style={{ flexShrink: 0 }} />
               <div>
-                <div style={{ fontSize: '0.88rem', fontWeight: 600, color: '#f1f5f9' }}>Inventory &amp; Replenishment</div>
-                <div style={{ fontSize: '0.79rem', color: '#94a3b8' }}>Reorder alerts, supplier purchase entries &amp; catalog control</div>
+                <div style={{ fontSize: '0.86rem', fontWeight: 600, color: '#e2e8f0' }}>Inventory &amp; Replenishment</div>
+                <div style={{ fontSize: '0.78rem', color: '#94a3b8' }}>Reorder alerts, supplier purchase entries &amp; catalog control</div>
               </div>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14 }}>
-              <BarChart2 size={18} color="#2dd4bf" style={{ flexShrink: 0, marginTop: 2 }} />
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 14,
+              padding: '12px 14px',
+              borderRadius: 10,
+              background: 'rgba(255, 255, 255, 0.04)',
+              border: '1px solid rgba(255, 255, 255, 0.08)'
+            }}>
+              <BarChart2 size={18} color="#34d399" style={{ flexShrink: 0 }} />
               <div>
-                <div style={{ fontSize: '0.88rem', fontWeight: 600, color: '#f1f5f9' }}>Branch Reporting</div>
-                <div style={{ fontSize: '0.79rem', color: '#94a3b8' }}>Stock valuation, sales revenue &amp; counter performance</div>
+                <div style={{ fontSize: '0.86rem', fontWeight: 600, color: '#e2e8f0' }}>Branch Reporting</div>
+                <div style={{ fontSize: '0.78rem', color: '#94a3b8' }}>Stock valuation, sales revenue &amp; purchase history</div>
               </div>
             </div>
           </div>
         </div>
 
+        {/* Bottom Store Meta */}
         <div style={{
           display: 'flex',
           alignItems: 'center',
@@ -116,9 +142,10 @@ export default function LoginPage({ onLoginSuccess }) {
         </div>
       </div>
 
+      {/* Right Sign-In Panel */}
       <div className="login-form-panel">
         <div style={{ width: '100%', maxWidth: 380 }}>
-
+          {/* Mobile-only compact brand header */}
           <div className="login-mobile-brand">
             <Store size={22} color="#059669" />
             <span style={{ fontWeight: 700, fontSize: '1.15rem', color: '#0f172a' }}>FreshMart</span>

@@ -1,20 +1,18 @@
 import React, { useState, useEffect } from 'react';
-import {
-  BarChart3,
-  Package,
-  ShoppingCart,
-  Truck,
-  AlertTriangle,
-  TrendingUp,
-  FileText,
-  RefreshCw,
-  Layers,
+import { 
+  BarChart3, 
+  Package, 
+  ShoppingCart, 
+  Truck, 
+  AlertTriangle, 
+  TrendingUp, 
+  FileText, 
+  RefreshCw, 
+  Layers, 
   Download,
   AlertCircle,
   Calendar,
-  CheckCircle,
-  Search,
-  ArrowRight
+  CheckCircle
 } from 'lucide-react';
 import SidebarLayout from './SidebarLayout';
 import { DonutChart, HorizontalBarChart } from './Charts';
@@ -32,7 +30,6 @@ export default function ManagerHome({ currentUser, onLogout }) {
   const [salesByCategory, setSalesByCategory] = useState([]);
   const [recentPurchases, setRecentPurchases] = useState([]);
   const [recentSales, setRecentSales] = useState([]);
-  const [cashierPerformance, setCashierPerformance] = useState([]);
   const [reportData, setReportData] = useState([]);
   const [reportMeta, setReportMeta] = useState({});
   const [loading, setLoading] = useState(false);
@@ -40,17 +37,6 @@ export default function ManagerHome({ currentUser, onLogout }) {
 
   const [salesDates, setSalesDates] = useState({ startDate: '', endDate: '' });
   const [purchaseDates, setPurchaseDates] = useState({ startDate: '', endDate: '' });
-  const [reportSearch, setReportSearch] = useState('');
-
-  const filteredReportRows = reportData.filter((item) => {
-    const q = reportSearch.trim().toLowerCase();
-    if (!q) return true;
-    return (
-      (item.name && item.name.toLowerCase().includes(q)) ||
-      (item.product_id && item.product_id.toLowerCase().includes(q)) ||
-      (item.category_name && item.category_name.toLowerCase().includes(q))
-    );
-  });
 
   const loadSummary = async () => {
     setLoading(true);
@@ -62,7 +48,6 @@ export default function ManagerHome({ currentUser, onLogout }) {
       setSalesByCategory(res.salesByCategory || []);
       setRecentPurchases(res.recentPurchases || []);
       setRecentSales(res.recentSales || []);
-      setCashierPerformance(res.cashierPerformance || []);
     } catch (err) {
       setErrorMsg('Failed to load dashboard summary: ' + err.message);
     } finally {
@@ -260,6 +245,7 @@ export default function ManagerHome({ currentUser, onLogout }) {
           </div>
         )}
 
+        {/* KPI Cards Grid */}
         {summary && (
           <div className="kpi-grid" style={{ marginBottom: 0 }}>
             <div className="kpi-card" style={{ cursor: 'pointer' }} onClick={() => setActiveTab('inventory-report')}>
@@ -329,42 +315,10 @@ export default function ManagerHome({ currentUser, onLogout }) {
           </div>
         )}
 
+        {/* VIEW 1: DASHBOARD & ANALYTICS CHARTS */}
         {activeTab === 'overview' && (
           <>
-            {summary && (
-              <div className={`health-banner ${summary.lowStockCount > 0 ? 'attention' : 'healthy'}`}>
-                <div className="health-banner-text">
-                  {summary.lowStockCount > 0 ? (
-                    <AlertTriangle size={20} style={{ color: '#d97706', flexShrink: 0 }} />
-                  ) : (
-                    <CheckCircle size={20} style={{ color: '#059669', flexShrink: 0 }} />
-                  )}
-                  <div>
-                    <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#0f172a' }}>
-                      {summary.lowStockCount > 0
-                        ? `Store Health: ${summary.lowStockCount} ${summary.lowStockCount === 1 ? 'product needs' : 'products need'} replenishment`
-                        : 'Store Health: All active products are sufficiently stocked'}
-                    </div>
-                    <div style={{ fontSize: '0.82rem', color: '#475569' }}>
-                      {summary.lowStockCount > 0
-                        ? `${summary.totalProducts - summary.lowStockCount} of ${summary.totalProducts} active products are above reorder levels.`
-                        : `All ${summary.totalProducts} active products are currently above their minimum reorder thresholds.`}
-                    </div>
-                  </div>
-                </div>
-                {summary.lowStockCount > 0 && (
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-sm"
-                    onClick={() => setActiveTab('low-stock-report')}
-                  >
-                    <span>View Low-Stock Alerts</span>
-                    <ArrowRight size={14} />
-                  </button>
-                )}
-              </div>
-            )}
-
+            {/* Row 1: Stock Health Donut + Category Inventory Valuation Bar Chart */}
             <div className="analytics-grid">
               <DonutChart
                 title="Stock Health Breakdown"
@@ -382,6 +336,7 @@ export default function ManagerHome({ currentUser, onLogout }) {
               />
             </div>
 
+            {/* Row 2: Sales by Category Donut + Sales vs Purchase Comparison */}
             <div className="analytics-grid">
               <DonutChart
                 title="Sales Revenue by Category"
@@ -399,6 +354,7 @@ export default function ManagerHome({ currentUser, onLogout }) {
                   valuePrefix="₹"
                 />
 
+                {/* Quick Summary Highlights */}
                 <div className="card" style={{ background: '#ffffff' }}>
                   <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0f172a', marginBottom: 10 }}>
                     Branch Snapshot
@@ -423,49 +379,7 @@ export default function ManagerHome({ currentUser, onLogout }) {
               </div>
             </div>
 
-            {cashierPerformance.length > 0 && (
-              <div className="card" style={{ marginBottom: 20 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 10 }}>
-                  <div>
-                    <h3 style={{ fontSize: '0.96rem', fontWeight: 700, color: '#0f172a' }}>
-                      Cashier Counters Overview
-                    </h3>
-                    <p style={{ fontSize: '0.8rem', color: '#64748b' }}>
-                      Live billing totals across all active supermarket cashier accounts.
-                    </p>
-                  </div>
-                  <span className="badge badge-info tabular-nums">{cashierPerformance.length} counters</span>
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 12 }}>
-                  {cashierPerformance.map((c) => (
-                    <div
-                      key={c.user_id}
-                      style={{
-                        padding: '12px 14px',
-                        borderRadius: 10,
-                        background: '#f8fafc',
-                        border: '1px solid #e7ebef',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: 4
-                      }}
-                    >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span style={{ fontWeight: 700, fontSize: '0.9rem', color: '#0f172a' }}>{c.cashier_name}</span>
-                        <span className="badge badge-cashier tabular-nums">{c.bills_count} bills</span>
-                      </div>
-                      <div className="tabular-nums" style={{ fontSize: '1.08rem', fontWeight: 700, color: '#0f766e', marginTop: 2 }}>
-                        ₹{Number(c.total_revenue || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                      </div>
-                      <div className="tabular-nums" style={{ fontSize: '0.76rem', color: '#64748b' }}>
-                        {c.units_sold} units sold
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
+            {/* Row 3: Recent Purchases & Recent Sales */}
             <div className="grid-2">
               <div className="card">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
@@ -544,29 +458,18 @@ export default function ManagerHome({ currentUser, onLogout }) {
           </>
         )}
 
+        {/* VIEW 2: CURRENT INVENTORY REPORT */}
         {activeTab === 'inventory-report' && (
           <div className="card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 12 }}>
               <div>
-                <h3 style={{ fontSize: '1rem', fontWeight: 600 }}>All Active Products ({filteredReportRows.length})</h3>
+                <h3 style={{ fontSize: '1rem', fontWeight: 600 }}>All Active Products ({reportData.length})</h3>
                 <p style={{ fontSize: '0.8rem', color: '#64748b' }}>Real-time stock quantities and valuation across all categories.</p>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                <div className="search-input-wrap no-print" style={{ minWidth: 230 }}>
-                  <Search size={15} className="search-input-icon" />
-                  <input
-                    type="text"
-                    className="form-control search-input-padded"
-                    placeholder="Filter by product or category..."
-                    value={reportSearch}
-                    onChange={(e) => setReportSearch(e.target.value)}
-                  />
-                </div>
-                <button onClick={() => window.print()} className="btn btn-outline btn-sm no-print">
-                  <Download size={14} />
-                  <span>Export / Print</span>
-                </button>
-              </div>
+              <button onClick={() => window.print()} className="btn btn-outline btn-sm no-print">
+                <Download size={14} />
+                <span>Export / Print</span>
+              </button>
             </div>
 
             <div className="table-container">
@@ -584,7 +487,7 @@ export default function ManagerHome({ currentUser, onLogout }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredReportRows.map((item) => (
+                  {reportData.map((item) => (
                     <tr key={item.product_id}>
                       <td style={{ fontFamily: 'monospace', fontWeight: 600 }}>{item.product_id}</td>
                       <td style={{ fontWeight: 600 }}>{item.name}</td>
@@ -612,31 +515,20 @@ export default function ManagerHome({ currentUser, onLogout }) {
           </div>
         )}
 
+        {/* VIEW 3: LOW-STOCK REPORT */}
         {activeTab === 'low-stock-report' && (
           <div className="card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 12 }}>
               <div>
-                <h3 style={{ fontSize: '1rem', fontWeight: 600 }}>Items Needing Replenishment ({filteredReportRows.length})</h3>
+                <h3 style={{ fontSize: '1rem', fontWeight: 600 }}>Items Needing Replenishment ({reportData.length})</h3>
                 <p style={{ fontSize: '0.8rem', color: '#64748b' }}>
                   Products currently at or below their minimum stock threshold.
                 </p>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                <div className="search-input-wrap no-print" style={{ minWidth: 230 }}>
-                  <Search size={15} className="search-input-icon" />
-                  <input
-                    type="text"
-                    className="form-control search-input-padded"
-                    placeholder="Filter alerts by product or category..."
-                    value={reportSearch}
-                    onChange={(e) => setReportSearch(e.target.value)}
-                  />
-                </div>
-                <button onClick={() => window.print()} className="btn btn-outline btn-sm no-print">
-                  <Download size={14} />
-                  <span>Export / Print</span>
-                </button>
-              </div>
+              <button onClick={() => window.print()} className="btn btn-outline btn-sm no-print">
+                <Download size={14} />
+                <span>Export / Print</span>
+              </button>
             </div>
 
             <div className="table-container">
@@ -653,17 +545,15 @@ export default function ManagerHome({ currentUser, onLogout }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredReportRows.length === 0 ? (
+                  {reportData.length === 0 ? (
                     <tr>
                       <td colSpan={7} style={{ textAlign: 'center', padding: '32px', color: '#059669' }}>
                         <CheckCircle size={28} style={{ margin: '0 auto 8px', display: 'block' }} />
-                        {reportData.length === 0
-                          ? 'All active products are currently above their reorder levels.'
-                          : 'No low-stock items match your search filter.'}
+                        All active products are currently above their reorder levels.
                       </td>
                     </tr>
                   ) : (
-                    filteredReportRows.map((item) => (
+                    reportData.map((item) => (
                       <tr key={item.product_id} style={{ background: item.current_stock === 0 ? '#fff5f5' : '#fffbeb' }}>
                         <td style={{ fontFamily: 'monospace', fontWeight: 600 }}>{item.product_id}</td>
                         <td style={{ fontWeight: 600 }}>{item.name}</td>
@@ -689,6 +579,7 @@ export default function ManagerHome({ currentUser, onLogout }) {
           </div>
         )}
 
+        {/* VIEW 4: SALES HISTORY REPORT WITH DATE FILTER */}
         {activeTab === 'sales-report' && (
           <div className="card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 12 }}>
@@ -777,6 +668,7 @@ export default function ManagerHome({ currentUser, onLogout }) {
           </div>
         )}
 
+        {/* VIEW 5: PURCHASE HISTORY REPORT WITH DATE FILTER */}
         {activeTab === 'purchase-report' && (
           <div className="card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 12 }}>

@@ -1,3 +1,8 @@
+/**
+ * Frontend API Service
+ * Presentation Layer (E4 - Web Technology)
+ */
+
 const API_BASE = '/api';
 
 function getAuthHeader() {
@@ -27,13 +32,14 @@ async function request(url, options = {}) {
 }
 
 export const api = {
-
+    // Auth
     login: (username, password) => request('/auth/login', {
         method: 'POST',
         body: JSON.stringify({ username, password })
     }),
     getMe: () => request('/auth/me'),
 
+    // Products
     getProducts: (params = {}) => {
         const query = new URLSearchParams(params).toString();
         return request(`/products${query ? `?${query}` : ''}`);
@@ -51,6 +57,7 @@ export const api = {
         method: 'PATCH'
     }),
 
+    // Categories
     getCategories: () => request('/categories'),
     createCategory: (category_name) => request('/categories', {
         method: 'POST',
@@ -64,6 +71,7 @@ export const api = {
         method: 'DELETE'
     }),
 
+    // Purchases
     getPurchases: (params = {}) => {
         const query = new URLSearchParams(params).toString();
         return request(`/purchases${query ? `?${query}` : ''}`);
@@ -73,6 +81,7 @@ export const api = {
         body: JSON.stringify(purchaseData)
     }),
 
+    // Sales / Checkout
     getSales: (params = {}) => {
         const query = new URLSearchParams(params).toString();
         return request(`/sales${query ? `?${query}` : ''}`);
@@ -82,10 +91,12 @@ export const api = {
         body: JSON.stringify(saleData)
     }),
 
+    // Inventory & Low-Stock Alerts
     getInventory: () => request('/inventory'),
     getLowStock: () => request('/inventory/low-stock'),
     getOsTelemetry: () => request('/inventory/os-telemetry'),
 
+    // Reports
     getSummary: () => request('/reports/summary'),
     getInventoryReport: () => request('/reports/inventory'),
     getLowStockReport: () => request('/reports/low-stock'),

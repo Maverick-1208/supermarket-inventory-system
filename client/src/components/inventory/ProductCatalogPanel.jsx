@@ -1,5 +1,5 @@
 import React from 'react';
-import { Search, PlusCircle, Edit3, Power, Package } from 'lucide-react';
+import { Search, PlusCircle, Edit3, Power } from 'lucide-react';
 
 export default function ProductCatalogPanel({
   products,
@@ -14,35 +14,18 @@ export default function ProductCatalogPanel({
   onEditProduct,
   onToggleDeactivate
 }) {
-  const activeCount = products.filter((p) => p.is_active === 1).length;
-  const lowStockCount = products.filter(
-    (p) => p.is_active === 1 && Number(p.stock_quantity) <= Number(p.reorder_level)
-  ).length;
-
   return (
     <div>
-      <div className="panel-header-row" style={{ marginBottom: 14 }}>
-        <div>
-          <h2 className="panel-title">Product Catalog</h2>
-          <p className="panel-subtitle tabular-nums">
-            Showing {products.length} {products.length === 1 ? 'product' : 'products'} ({activeCount} active,{' '}
-            {lowStockCount} low stock)
-          </p>
-        </div>
-
-        <button onClick={onAddProduct} className="btn btn-primary">
-          <PlusCircle size={16} />
-          <span>New Product</span>
-        </button>
-      </div>
-
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 16, alignItems: 'center' }}>
-        <div className="search-input-wrap" style={{ flex: '1 1 240px' }}>
-          <Search size={15} className="search-input-icon" />
+      <div style={{ display: 'flex', gap: 12, marginBottom: 16, flexWrap: 'wrap' }}>
+        <div style={{ flex: 1, minWidth: 240, position: 'relative' }}>
+          <span style={{ position: 'absolute', left: 12, top: 10, color: '#94a3b8' }}>
+            <Search size={16} />
+          </span>
           <input
             type="text"
-            className="form-control search-input-padded"
-            placeholder="Search by product name or code..."
+            className="form-control"
+            style={{ paddingLeft: 38 }}
+            placeholder="Filter by product name or code..."
             value={productSearch}
             onChange={(e) => onSearchChange(e.target.value)}
           />
@@ -50,21 +33,19 @@ export default function ProductCatalogPanel({
 
         <select
           className="form-control"
-          style={{ width: 'auto', minWidth: 165 }}
+          style={{ width: 'auto', minWidth: 160 }}
           value={categoryFilter}
           onChange={(e) => onCategoryChange(e.target.value)}
         >
           <option value="all">All Categories</option>
           {categories.map((c) => (
-            <option key={c.category_id} value={c.category_id}>
-              {c.category_name}
-            </option>
+            <option key={c.category_id} value={c.category_id}>{c.category_name}</option>
           ))}
         </select>
 
         <select
           className="form-control"
-          style={{ width: 'auto', minWidth: 185 }}
+          style={{ width: 'auto', minWidth: 175 }}
           value={sortOption}
           onChange={(e) => onSortChange(e.target.value)}
           title="Sort product catalog"
@@ -76,98 +57,77 @@ export default function ProductCatalogPanel({
           <option value="selling_price:asc">Sort: Price (Low to High)</option>
           <option value="selling_price:desc">Sort: Price (High to Low)</option>
         </select>
+
+        <button onClick={onAddProduct} className="btn btn-primary">
+          <PlusCircle size={16} />
+          <span>New Product</span>
+        </button>
       </div>
 
-      {products.length === 0 ? (
-        <div className="empty-state-box">
-          <Package size={28} />
-          <p>No products match the current search or category filter.</p>
-        </div>
-      ) : (
-        <div className="table-container">
-          <table>
-            <thead>
-              <tr>
-                <th>Code</th>
-                <th>Product Name</th>
-                <th>Category</th>
-                <th>Selling Price</th>
-                <th>Stock Level</th>
-                <th>Status</th>
-                <th style={{ textAlign: 'right' }}>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {products.map((p) => {
-                const stock = Number(p.stock_quantity || 0);
-                const reorder = Math.max(Number(p.reorder_level || 1), 1);
-                const isLow = stock <= Number(p.reorder_level || 0);
-                const isActive = p.is_active === 1;
-                const fillPct = Math.min(100, Math.round((stock / (reorder * 2)) * 100));
-                const meterClass = stock === 0 ? 'critical' : isLow ? 'low' : 'healthy';
+      <div className="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Product Name</th>
+              <th>Category</th>
+              <th>Selling Price</th>
+              <th>Current Stock</th>
+              <th>Reorder Level</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {products.map((p) => {
+              const isLow = Number(p.stock_quantity) <= Number(p.reorder_level);
+              const isActive = p.is_active === 1;
 
-                return (
-                  <tr key={p.product_id} style={{ opacity: isActive ? 1 : 0.6 }}>
-                    <td className="font-mono" style={{ fontWeight: 600 }}>
-                      {p.product_id}
-                    </td>
-                    <td style={{ fontWeight: 600, color: 'var(--text-main)' }}>{p.name}</td>
-                    <td>{p.category_name || 'Uncategorized'}</td>
-                    <td className="tabular-nums" style={{ fontWeight: 600 }}>
-                      ₹{Number(p.selling_price).toFixed(2)}
-                    </td>
-                    <td style={{ minWidth: 170 }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', marginBottom: 4 }}>
-                        <span className="tabular-nums" style={{ fontWeight: 600 }}>
-                          {stock} units
-                        </span>
-                        <span className="tabular-nums" style={{ color: 'var(--text-muted)' }}>
-                          Min: {p.reorder_level}
-                        </span>
-                      </div>
-                      <div className="stock-meter-track">
-                        <div
-                          className={`stock-meter-fill ${meterClass}`}
-                          style={{ width: `${Math.max(fillPct, stock > 0 ? 8 : 0)}%` }}
-                        />
-                      </div>
-                    </td>
-                    <td>
-                      {!isActive ? (
-                        <span className="badge badge-neutral">INACTIVE</span>
-                      ) : isLow ? (
-                        <span className="badge badge-warning">LOW STOCK</span>
-                      ) : (
-                        <span className="badge badge-success">IN STOCK</span>
-                      )}
-                    </td>
-                    <td style={{ textAlign: 'right' }}>
-                      <div style={{ display: 'inline-flex', gap: 6 }}>
-                        <button
-                          onClick={() => onEditProduct(p)}
-                          className="btn btn-secondary btn-sm"
-                          title="Edit product details"
-                        >
-                          <Edit3 size={13} />
-                          Edit
-                        </button>
-                        <button
-                          onClick={() => onToggleDeactivate(p)}
-                          className={`btn btn-secondary btn-sm ${isActive ? 'btn-danger-outline' : ''}`}
-                          title={isActive ? 'Deactivate product' : 'Reactivate product'}
-                        >
-                          <Power size={13} />
-                          {isActive ? 'Deactivate' : 'Activate'}
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
+              return (
+                <tr key={p.product_id} style={{ opacity: isActive ? 1 : 0.6 }}>
+                  <td style={{ fontFamily: 'monospace', fontWeight: 600 }}>{p.product_id}</td>
+                  <td style={{ fontWeight: 600 }}>{p.name}</td>
+                  <td>{p.category_name}</td>
+                  <td>₹{Number(p.selling_price).toFixed(2)}</td>
+                  <td style={{ fontWeight: 600 }}>{p.stock_quantity}</td>
+                  <td>{p.reorder_level}</td>
+                  <td>
+                    {!isActive ? (
+                      <span className="badge" style={{ background: '#f1f5f9', color: '#64748b' }}>Deactivated</span>
+                    ) : isLow ? (
+                      <span className="badge badge-low-stock">Low Stock</span>
+                    ) : (
+                      <span className="badge badge-sufficient">In Stock</span>
+                    )}
+                  </td>
+                  <td>
+                    <div style={{ display: 'flex', gap: 6 }}>
+                      <button
+                        onClick={() => onEditProduct(p)}
+                        className="btn btn-outline btn-sm"
+                        title="Edit product details"
+                      >
+                        <Edit3 size={13} />
+                        <span>Edit</span>
+                      </button>
+
+                      <button
+                        onClick={() => onToggleDeactivate(p.product_id)}
+                        className="btn btn-outline btn-sm"
+                        style={{ color: isActive ? '#dc2626' : '#059669' }}
+                        title={isActive ? 'Deactivate product' : 'Reactivate product'}
+                      >
+                        <Power size={13} />
+                        <span>{isActive ? 'Deactivate' : 'Activate'}</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

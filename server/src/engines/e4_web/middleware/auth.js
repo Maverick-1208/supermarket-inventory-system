@@ -1,3 +1,8 @@
+/**
+ * Authentication and Role-Based Access Control (RBAC) Middleware
+ * Part of Engine 4: Web Technology (Assigned: Naina)
+ */
+
 import jwt from 'jsonwebtoken';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'supermarket_secret_key_evaluation_mini_project_2026';
