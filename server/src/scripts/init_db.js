@@ -1,4 +1,3 @@
-// PostgreSQL initialization and dataset seed script
 import fs from 'fs';
 import path from 'path';
 import { parse } from 'csv-parse/sync';
@@ -105,7 +104,7 @@ function loadBigBasketCatalog() {
 }
 
 async function ensureDatabaseExists() {
-    if (process.env.DATABASE_URL) return; // Managed cloud DBs already create the database
+    if (process.env.DATABASE_URL) return;
 
     const adminClient = new Client({
         host: dbHost,
@@ -156,7 +155,6 @@ async function initDB() {
     try {
         console.log('Ensuring 5 core PostgreSQL tables exist...');
 
-        // 1. Category
         await client.query(`
             CREATE TABLE IF NOT EXISTS category (
                 category_id SERIAL PRIMARY KEY,
@@ -164,7 +162,6 @@ async function initDB() {
             );
         `);
 
-        // 2. User ("user" is quoted because user is a reserved keyword in PostgreSQL)
         await client.query(`
             CREATE TABLE IF NOT EXISTS "user" (
                 user_id SERIAL PRIMARY KEY,
@@ -174,7 +171,6 @@ async function initDB() {
             );
         `);
 
-        // 3. Product
         await client.query(`
             CREATE TABLE IF NOT EXISTS product (
                 product_id VARCHAR(50) PRIMARY KEY,
@@ -188,7 +184,6 @@ async function initDB() {
         `);
         await client.query(`CREATE INDEX IF NOT EXISTS idx_product_category ON product(category_id);`);
 
-        // 4. Purchase
         await client.query(`
             CREATE TABLE IF NOT EXISTS purchase (
                 purchase_id SERIAL PRIMARY KEY,
@@ -203,7 +198,6 @@ async function initDB() {
         await client.query(`CREATE INDEX IF NOT EXISTS idx_purchase_product ON purchase(product_id);`);
         await client.query(`CREATE INDEX IF NOT EXISTS idx_purchase_user ON purchase(recorded_by);`);
 
-        // 5. Sale
         await client.query(`
             CREATE TABLE IF NOT EXISTS sale (
                 sale_id SERIAL PRIMARY KEY,
@@ -218,11 +212,9 @@ async function initDB() {
         await client.query(`CREATE INDEX IF NOT EXISTS idx_sale_product ON sale(product_id);`);
         await client.query(`CREATE INDEX IF NOT EXISTS idx_sale_cashier ON sale(cashier_id);`);
 
-        // Clear existing data and reset serial sequences cleanly
         console.log('Clearing old dataset (sales, purchases, products, categories)...');
         await client.query(`TRUNCATE TABLE sale, purchase, product, category RESTART IDENTITY CASCADE;`);
 
-        // Seed Staff Users
         console.log('Ensuring staff user accounts exist...');
         const users = [
             { username: 'manager', pass: 'manager123', role: 'STORE_MANAGER' },
@@ -233,9 +225,9 @@ async function initDB() {
         for (const u of users) {
             const hash = await bcrypt.hash(u.pass, 10);
             await client.query(
-                `INSERT INTO "user" (username, password_hash, role) 
+                `INSERT INTO "user" (username, password_hash, role)
                  VALUES ($1, $2, $3)
-                 ON CONFLICT (username) DO UPDATE 
+                 ON CONFLICT (username) DO UPDATE
                  SET password_hash = EXCLUDED.password_hash, role = EXCLUDED.role`,
                 [u.username, hash, u.role]
             );
@@ -247,7 +239,6 @@ async function initDB() {
             userMap[u.username] = u.user_id;
         }
 
-        // Seed BigBasket Categories
         console.log('Seeding BigBasket categories...');
         for (const catName of categories) {
             await client.query(`INSERT INTO category (category_name) VALUES ($1)`, [catName]);
@@ -259,7 +250,6 @@ async function initDB() {
             catMap[r.category_name] = r.category_id;
         }
 
-        // Seed BigBasket Products
         console.log('Seeding BigBasket Indian supermarket products...');
         for (const p of selectedProducts) {
             const catId = catMap[p.category_name];
@@ -270,7 +260,6 @@ async function initDB() {
             );
         }
 
-        // Seed sample Purchase History
         console.log('Seeding sample inward purchase history...');
         const indianSuppliers = [
             'Metro Cash & Carry India',
@@ -294,7 +283,6 @@ async function initDB() {
             );
         }
 
-        // Seed sample Sales History
         console.log('Seeding sample counter sales history...');
         const sampleBills = [
             { billRef: 'BILL-20261207-101', idx: 15, qty: 2 },

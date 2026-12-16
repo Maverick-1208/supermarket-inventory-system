@@ -1,8 +1,3 @@
-/**
- * Authentication Routes (FR-01: Staff Login)
- * Engine 4: Web Technology
- */
-
 import express from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
@@ -75,7 +70,7 @@ router.post('/login', async (req, res) => {
 });
 
 router.get('/me', async (req, res) => {
-    // Read user from header
+
     const authHeader = req.headers['authorization'];
     const token = authHeader && authHeader.startsWith('Bearer ') ? authHeader.split(' ')[1] : null;
 

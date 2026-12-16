@@ -1,8 +1,5 @@
 import React, { useState } from 'react';
 
-/**
- * Interactive SVG Donut / Pie Chart
- */
 export function DonutChart({ title, subtitle, data, centerLabel, centerValue }) {
   const [hoveredIdx, setHoveredIdx] = useState(null);
 
@@ -26,7 +23,7 @@ export function DonutChart({ title, subtitle, data, centerLabel, centerValue }) 
         </div>
       ) : (
         <div style={{ display: 'flex', alignItems: 'center', gap: 24, flexWrap: 'wrap', flex: 1 }}>
-          {/* SVG Donut */}
+
           <div style={{ position: 'relative', width: 170, height: 170, margin: '0 auto', flexShrink: 0 }}>
             <svg width="170" height="170" viewBox="0 0 170 170" style={{ transform: 'rotate(-90deg)' }}>
               <circle
@@ -65,7 +62,6 @@ export function DonutChart({ title, subtitle, data, centerLabel, centerValue }) 
               })}
             </svg>
 
-            {/* Center Label */}
             <div style={{
               position: 'absolute',
               inset: 0,
@@ -86,7 +82,6 @@ export function DonutChart({ title, subtitle, data, centerLabel, centerValue }) 
             </div>
           </div>
 
-          {/* Interactive Legend */}
           <div style={{ flex: 1, minWidth: 160, display: 'flex', flexDirection: 'column', gap: 10 }}>
             {data.map((slice, idx) => {
               const pct = total > 0 ? ((Number(slice.value || 0) / total) * 100).toFixed(1) : '0.0';
@@ -124,9 +119,6 @@ export function DonutChart({ title, subtitle, data, centerLabel, centerValue }) 
   );
 }
 
-/**
- * Horizontal Bar Chart for Category Valuation / Stock Analysis
- */
 export function HorizontalBarChart({ title, subtitle, data, valuePrefix = '₹', barColor = '#2563eb' }) {
   const [hoveredIdx, setHoveredIdx] = useState(null);
   const maxVal = Math.max(...data.map(d => Number(d.value || 0)), 1);

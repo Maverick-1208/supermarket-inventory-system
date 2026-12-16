@@ -1,14 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Search, 
-  ShoppingCart, 
-  Plus, 
-  Minus, 
-  Trash2, 
-  CheckCircle, 
-  AlertCircle, 
-  Receipt, 
-  Printer, 
+import {
+  Search,
+  ShoppingCart,
+  Plus,
+  Minus,
+  Trash2,
+  CheckCircle,
+  AlertCircle,
+  Receipt,
+  Printer,
   RefreshCw,
   Clock,
   X,
@@ -33,7 +33,6 @@ export default function CashierHome({ currentUser, onLogout }) {
   const [lastBill, setLastBill] = useState(null);
   const [recentSales, setRecentSales] = useState([]);
 
-  // Fetch product catalog
   const loadProducts = async () => {
     setLoading(true);
     try {
@@ -55,7 +54,6 @@ export default function CashierHome({ currentUser, onLogout }) {
     }
   };
 
-  // Fetch recent sales for this cashier
   const loadRecentSales = async () => {
     try {
       const res = await api.getSales({ limit: 20 });
@@ -74,7 +72,6 @@ export default function CashierHome({ currentUser, onLogout }) {
     loadProducts();
   }, [searchQuery, categoryFilter]);
 
-  // Add product to cart
   const addToCart = (product) => {
     setErrorMsg('');
     setSuccessMsg('');
@@ -109,7 +106,6 @@ export default function CashierHome({ currentUser, onLogout }) {
     }
   };
 
-  // Update item quantity in cart
   const updateQuantity = (productId, newQty) => {
     setErrorMsg('');
     if (newQty <= 0) {
@@ -126,21 +122,17 @@ export default function CashierHome({ currentUser, onLogout }) {
     setCart(cart.map(i => i.productId === productId ? { ...i, quantitySold: newQty } : i));
   };
 
-  // Remove item from cart
   const removeFromCart = (productId) => {
     setCart(cart.filter(item => item.productId !== productId));
   };
 
-  // Clear bill
   const clearCart = () => {
     setCart([]);
     setErrorMsg('');
   };
 
-  // Total bill amount calculation
   const totalBillAmount = cart.reduce((sum, item) => sum + (item.sellingPrice * item.quantitySold), 0);
 
-  // Complete Sale (Checkout)
   const handleCompleteSale = async () => {
     if (cart.length === 0) {
       setErrorMsg('Cannot checkout with an empty bill.');
@@ -161,12 +153,11 @@ export default function CashierHome({ currentUser, onLogout }) {
       };
 
       const result = await api.recordSale(payload);
-      
+
       setSuccessMsg(`Sale completed successfully! Bill: ${result.data.billReference}`);
       setLastBill(result.data);
       setCart([]);
-      
-      // Reload updated catalog and sales
+
       await loadProducts();
       await loadRecentSales();
     } catch (err) {
@@ -204,7 +195,6 @@ export default function CashierHome({ currentUser, onLogout }) {
     >
     <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
 
-      {/* Alerts */}
       {errorMsg && (
         <div style={{
           background: '#fef2f2',
@@ -239,10 +229,9 @@ export default function CashierHome({ currentUser, onLogout }) {
         </div>
       )}
 
-      {/* Main Grid: Left = Product Search & Catalog, Right = Active Bill Cart */}
       {activeTab === 'pos' && (
       <div className="pos-grid">
-        {/* Left Column: Product Search & Catalog Grid */}
+
         <div className="card" style={{ padding: 20 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
             <h3 style={{ fontSize: '1rem', fontWeight: 600, color: '#0f172a', display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -274,7 +263,6 @@ export default function CashierHome({ currentUser, onLogout }) {
             </div>
           </div>
 
-          {/* Search & Category Filter */}
           <div style={{ display: 'flex', gap: 10, marginBottom: 16, flexWrap: 'wrap' }}>
             <div style={{ position: 'relative', flex: 1, minWidth: 220 }}>
               <span style={{ position: 'absolute', left: 12, top: 10, color: '#94a3b8' }}>
@@ -420,7 +408,6 @@ export default function CashierHome({ currentUser, onLogout }) {
           )}
         </div>
 
-        {/* Right Column: Active Bill & Checkout Cart */}
         <div className="card" style={{ padding: 0, overflow: 'hidden', position: 'sticky', top: 88 }}>
           <div style={{
             background: '#0f172a',
@@ -453,7 +440,6 @@ export default function CashierHome({ currentUser, onLogout }) {
           </div>
           <div style={{ padding: 20 }}>
 
-          {/* Cart Items List */}
           {cart.length === 0 ? (
             <div style={{
               textAlign: 'center',
@@ -491,7 +477,6 @@ export default function CashierHome({ currentUser, onLogout }) {
                       </div>
                     </div>
 
-                    {/* Quantity Controls */}
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       <div style={{
                         display: 'flex',
@@ -536,12 +521,10 @@ export default function CashierHome({ currentUser, onLogout }) {
                         </button>
                       </div>
 
-                      {/* Line Total */}
                       <div style={{ minWidth: 70, textAlign: 'right', fontWeight: 600 }}>
                         ₹{(item.sellingPrice * item.quantitySold).toFixed(2)}
                       </div>
 
-                      {/* Remove Button */}
                       <button
                         onClick={() => removeFromCart(item.productId)}
                         style={{ color: '#ef4444', padding: 4 }}
@@ -554,7 +537,6 @@ export default function CashierHome({ currentUser, onLogout }) {
                 ))}
               </div>
 
-              {/* Bill Totals Summary */}
               <div style={{
                 background: '#f8fafc',
                 borderRadius: 8,
@@ -580,7 +562,6 @@ export default function CashierHome({ currentUser, onLogout }) {
                 </div>
               </div>
 
-              {/* Complete Sale Button */}
               <button
                 onClick={handleCompleteSale}
                 disabled={completingSale}
@@ -604,7 +585,6 @@ export default function CashierHome({ currentUser, onLogout }) {
       </div>
       )}
 
-      {/* Bill Receipt Modal (When sale is completed) */}
       {lastBill && (
         <div className="modal-overlay">
           <div className="modal-content" style={{ maxWidth: 480 }}>
@@ -682,7 +662,6 @@ export default function CashierHome({ currentUser, onLogout }) {
         </div>
       )}
 
-      {/* Recent Completed Bills by Cashier */}
       {activeTab === 'history' && (
       <div className="card" style={{ padding: 20 }}>
         <h3 style={{ fontSize: '1rem', fontWeight: 600, color: '#0f172a', marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}>

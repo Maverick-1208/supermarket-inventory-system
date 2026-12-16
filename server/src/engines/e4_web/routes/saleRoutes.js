@@ -1,8 +1,3 @@
-/**
- * Sales and Checkout Routes (FR-06, FR-07)
- * Implements Multi-Product Billing, Concurrency Coordination (E3), and Atomic Commit (E1)
- */
-
 import express from 'express';
 import { query } from '../../e1_dbms/db.js';
 import { TransactionManager } from '../../e1_dbms/transactionManager.js';
@@ -11,7 +6,6 @@ import { authenticateToken, requireRole } from '../middleware/auth.js';
 
 const router = express.Router();
 
-// GET /api/sales - View sales history
 router.get('/', authenticateToken, async (req, res) => {
     try {
         const { limit = 50, billReference } = req.query;
@@ -42,7 +36,6 @@ router.get('/', authenticateToken, async (req, res) => {
     }
 });
 
-// POST /api/sales - Complete checkout bill (CASHIER, STORE_MANAGER)
 router.post('/', authenticateToken, requireRole(['CASHIER', 'STORE_MANAGER']), async (req, res) => {
     try {
         const { items } = req.body;
@@ -52,14 +45,12 @@ router.post('/', authenticateToken, requireRole(['CASHIER', 'STORE_MANAGER']), a
             return res.status(400).json({ success: false, message: "Please add at least one product to the bill." });
         }
 
-        // Generate standard bill reference
         const timestamp = new Date().toISOString().replace(/[-:T.]/g, '').slice(0, 14);
         const randomHex = Math.floor(1000 + Math.random() * 9000);
         const billReference = `BILL-${timestamp}-${randomHex}`;
 
         const productIds = items.map(item => item.productId);
 
-        // Acquire product locks to prevent concurrent overselling, then commit sale
         const billResult = await ConcurrencyCoordinator.executeInCriticalSection(
             productIds,
             `CHECKOUT_${billReference}`,
@@ -79,7 +70,7 @@ router.post('/', authenticateToken, requireRole(['CASHIER', 'STORE_MANAGER']), a
         });
     } catch (error) {
         console.error("Complete sale error:", error);
-        // Clean error messages for cashier feedback
+
         return res.status(400).json({
             success: false,
             message: error.message || "Failed to process sale. Transaction was rolled back and stock remains unchanged."

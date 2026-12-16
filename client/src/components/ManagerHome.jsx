@@ -1,14 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  BarChart3, 
-  Package, 
-  ShoppingCart, 
-  Truck, 
-  AlertTriangle, 
-  TrendingUp, 
-  FileText, 
-  RefreshCw, 
-  Layers, 
+import {
+  BarChart3,
+  Package,
+  ShoppingCart,
+  Truck,
+  AlertTriangle,
+  TrendingUp,
+  FileText,
+  RefreshCw,
+  Layers,
   Download,
   AlertCircle,
   Calendar,
@@ -258,7 +258,6 @@ export default function ManagerHome({ currentUser, onLogout }) {
           </div>
         )}
 
-        {/* KPI Cards Grid */}
         {summary && (
           <div className="kpi-grid" style={{ marginBottom: 0 }}>
             <div className="kpi-card" style={{ cursor: 'pointer' }} onClick={() => setActiveTab('inventory-report')}>
@@ -328,7 +327,6 @@ export default function ManagerHome({ currentUser, onLogout }) {
           </div>
         )}
 
-        {/* VIEW 1: DASHBOARD & ANALYTICS CHARTS */}
         {activeTab === 'overview' && (
           <>
             {summary && (
@@ -365,7 +363,6 @@ export default function ManagerHome({ currentUser, onLogout }) {
               </div>
             )}
 
-            {/* Row 1: Stock Health Donut + Category Inventory Valuation Bar Chart */}
             <div className="analytics-grid">
               <DonutChart
                 title="Stock Health Breakdown"
@@ -383,7 +380,6 @@ export default function ManagerHome({ currentUser, onLogout }) {
               />
             </div>
 
-            {/* Row 2: Sales by Category Donut + Sales vs Purchase Comparison */}
             <div className="analytics-grid">
               <DonutChart
                 title="Sales Revenue by Category"
@@ -401,7 +397,6 @@ export default function ManagerHome({ currentUser, onLogout }) {
                   valuePrefix="₹"
                 />
 
-                {/* Quick Summary Highlights */}
                 <div className="card" style={{ background: '#ffffff' }}>
                   <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0f172a', marginBottom: 10 }}>
                     Branch Snapshot
@@ -426,7 +421,6 @@ export default function ManagerHome({ currentUser, onLogout }) {
               </div>
             </div>
 
-            {/* Row 3: Recent Purchases & Recent Sales */}
             <div className="grid-2">
               <div className="card">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
@@ -505,7 +499,6 @@ export default function ManagerHome({ currentUser, onLogout }) {
           </>
         )}
 
-        {/* VIEW 2: CURRENT INVENTORY REPORT */}
         {activeTab === 'inventory-report' && (
           <div className="card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 12 }}>
@@ -574,7 +567,6 @@ export default function ManagerHome({ currentUser, onLogout }) {
           </div>
         )}
 
-        {/* VIEW 3: LOW-STOCK REPORT */}
         {activeTab === 'low-stock-report' && (
           <div className="card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 12 }}>
@@ -652,7 +644,6 @@ export default function ManagerHome({ currentUser, onLogout }) {
           </div>
         )}
 
-        {/* VIEW 4: SALES HISTORY REPORT WITH DATE FILTER */}
         {activeTab === 'sales-report' && (
           <div className="card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 12 }}>
@@ -741,7 +732,6 @@ export default function ManagerHome({ currentUser, onLogout }) {
           </div>
         )}
 
-        {/* VIEW 5: PURCHASE HISTORY REPORT WITH DATE FILTER */}
         {activeTab === 'purchase-report' && (
           <div className="card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 12 }}>

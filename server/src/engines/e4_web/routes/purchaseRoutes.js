@@ -1,8 +1,3 @@
-/**
- * Purchase Recording Routes (FR-04, FR-05)
- * Coordinates E3 (OS Concurrency Coordinator) and E1 (DBMS Transaction Manager)
- */
-
 import express from 'express';
 import { query } from '../../e1_dbms/db.js';
 import { TransactionManager } from '../../e1_dbms/transactionManager.js';
@@ -11,7 +6,6 @@ import { authenticateToken, requireRole } from '../middleware/auth.js';
 
 const router = express.Router();
 
-// GET /api/purchases - View purchase history
 router.get('/', authenticateToken, async (req, res) => {
     try {
         const { limit = 50, productId } = req.query;
@@ -41,13 +35,11 @@ router.get('/', authenticateToken, async (req, res) => {
     }
 });
 
-// POST /api/purchases - Record incoming stock from supplier (INVENTORY_STAFF, STORE_MANAGER)
 router.post('/', authenticateToken, requireRole(['INVENTORY_STAFF', 'STORE_MANAGER']), async (req, res) => {
     try {
         const { product_id, quantity_received, unit_cost, supplier_name, purchase_date } = req.body;
         const recordedBy = req.user.userId;
 
-        // Basic payload validation
         if (!product_id) {
             return res.status(400).json({ success: false, message: "Product is required." });
         }
@@ -73,7 +65,6 @@ router.post('/', authenticateToken, requireRole(['INVENTORY_STAFF', 'STORE_MANAG
             }
         }
 
-        // Lock product via concurrency coordinator, then record purchase atomically
         const result = await ConcurrencyCoordinator.executeInCriticalSection(
             [product_id],
             `PURCHASE_STOCK_INCREASE_${product_id}`,

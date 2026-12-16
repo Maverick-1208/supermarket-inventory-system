@@ -1,8 +1,3 @@
-/**
- * Inventory & Low-Stock Alerts Routes (FR-08)
- * Integrates Engine 2 (DSA Reorder Check) and Engine 3 (OS Telemetry)
- */
-
 import express from 'express';
 import { query } from '../../e1_dbms/db.js';
 import { DsaSearchEngine } from '../../e2_dsa/searchEngine.js';
@@ -11,7 +6,6 @@ import { authenticateToken } from '../middleware/auth.js';
 
 const router = express.Router();
 
-// GET /api/inventory - View current inventory status for all active products
 router.get('/', authenticateToken, async (req, res) => {
     try {
         const rawProducts = await query(
@@ -43,7 +37,6 @@ router.get('/', authenticateToken, async (req, res) => {
     }
 });
 
-// GET /api/inventory/low-stock - Identify products at or below reorder level (FR-08)
 router.get('/low-stock', authenticateToken, async (req, res) => {
     try {
         const rawProducts = await query(
@@ -54,7 +47,6 @@ router.get('/low-stock', authenticateToken, async (req, res) => {
              WHERE p.is_active = 1`
         );
 
-        // Process through Engine 2 (DSA Engine)
         const lowStockProducts = DsaSearchEngine.identifyLowStock(rawProducts);
 
         return res.json({
@@ -68,7 +60,6 @@ router.get('/low-stock', authenticateToken, async (req, res) => {
     }
 });
 
-// GET /api/inventory/os-telemetry - View live locks and concurrency events (Engine 3: Akshit)
 router.get('/os-telemetry', authenticateToken, (req, res) => {
     try {
         const telemetry = ConcurrencyCoordinator.getTelemetry();

@@ -200,7 +200,6 @@ export default function InventoryHome({ currentUser, onLogout }) {
     }
   };
 
-  // Toggle product active/inactive status
   const handleToggleDeactivate = async (productId) => {
     setErrorMsg('');
     setSuccessMsg('');
@@ -239,7 +238,6 @@ export default function InventoryHome({ currentUser, onLogout }) {
     }
   };
 
-  // Delete category (blocked if linked to any products)
   const handleDeleteCategory = async (category) => {
     setErrorMsg('');
     setSuccessMsg('');
@@ -303,7 +301,7 @@ export default function InventoryHome({ currentUser, onLogout }) {
       }
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
-        {/* KPI Overview Grid */}
+
         <div className="kpi-grid" style={{ marginBottom: 0 }}>
           <div className="kpi-card">
             <div className="kpi-icon" style={{ background: '#eff6ff', color: '#2563eb' }}>
@@ -386,7 +384,6 @@ export default function InventoryHome({ currentUser, onLogout }) {
           </div>
         )}
 
-        {/* Quick 3-Step Replenishment Guide */}
         <div className="guide-strip">
           <button
             type="button"
@@ -425,7 +422,6 @@ export default function InventoryHome({ currentUser, onLogout }) {
           </button>
         </div>
 
-        {/* Active Panel */}
         <div className="card" style={{ padding: 20 }}>
           {activeTab === 'low-stock' && (
             <LowStockPanel lowStockList={lowStockList} onRestock={openPurchaseModal} />

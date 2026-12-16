@@ -1,15 +1,9 @@
-/**
- * Category Management Routes (FR-03)
- * Engine 4: Web Technology + Engine 1: DBMS
- */
-
 import express from 'express';
 import { query } from '../../e1_dbms/db.js';
 import { authenticateToken, requireRole } from '../middleware/auth.js';
 
 const router = express.Router();
 
-// GET /api/categories - All staff roles can view categories
 router.get('/', authenticateToken, async (req, res) => {
     try {
         const categories = await query(
@@ -26,7 +20,6 @@ router.get('/', authenticateToken, async (req, res) => {
     }
 });
 
-// POST /api/categories - Only INVENTORY_STAFF and STORE_MANAGER
 router.post('/', authenticateToken, requireRole(['INVENTORY_STAFF', 'STORE_MANAGER']), async (req, res) => {
     try {
         const { category_name } = req.body;
@@ -36,7 +29,6 @@ router.post('/', authenticateToken, requireRole(['INVENTORY_STAFF', 'STORE_MANAG
 
         const trimmed = category_name.trim();
 
-        // Check duplicate
         const existing = await query(`SELECT category_id FROM category WHERE LOWER(category_name) = LOWER($1)`, [trimmed]);
         if (existing.length > 0) {
             return res.status(400).json({ success: false, message: "A category with this name already exists." });
@@ -54,7 +46,6 @@ router.post('/', authenticateToken, requireRole(['INVENTORY_STAFF', 'STORE_MANAG
     }
 });
 
-// PUT /api/categories/:id - Update category
 router.put('/:id', authenticateToken, requireRole(['INVENTORY_STAFF', 'STORE_MANAGER']), async (req, res) => {
     try {
         const categoryId = parseInt(req.params.id);
@@ -75,7 +66,6 @@ router.put('/:id', authenticateToken, requireRole(['INVENTORY_STAFF', 'STORE_MAN
 
         const trimmed = category_name.trim();
 
-        // Check if duplicate in other categories
         const existing = await query(
             `SELECT category_id FROM category WHERE LOWER(category_name) = LOWER($1) AND category_id != $2`,
             [trimmed, categoryId]
@@ -92,7 +82,6 @@ router.put('/:id', authenticateToken, requireRole(['INVENTORY_STAFF', 'STORE_MAN
     }
 });
 
-// DELETE /api/categories/:id - Prevent deletion if linked to existing products
 router.delete('/:id', authenticateToken, requireRole(['INVENTORY_STAFF', 'STORE_MANAGER']), async (req, res) => {
     try {
         const categoryId = parseInt(req.params.id);
@@ -105,7 +94,6 @@ router.delete('/:id', authenticateToken, requireRole(['INVENTORY_STAFF', 'STORE_
             return res.status(404).json({ success: false, message: "Category not found." });
         }
 
-        // Prevent deletion if any product (active or deactivated) references this category
         const linkedProducts = await query(
             `SELECT COUNT(*) AS count FROM product WHERE category_id = $1`,
             [categoryId]

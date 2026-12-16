@@ -1,8 +1,3 @@
-/**
- * Product Management Routes (FR-02)
- * Integrates Engine 2 (DSA Search & Filter) and Engine 1 (DBMS)
- */
-
 import express from 'express';
 import { query } from '../../e1_dbms/db.js';
 import { DsaSearchEngine } from '../../e2_dsa/searchEngine.js';
@@ -10,21 +5,18 @@ import { authenticateToken, requireRole } from '../middleware/auth.js';
 
 const router = express.Router();
 
-// GET /api/products - Accessible to all authenticated staff
 router.get('/', authenticateToken, async (req, res) => {
     try {
         const { search, categoryId, status, sortKey = 'name', sortDir = 'asc' } = req.query;
 
-        // Fetch products with category names from DBMS
         const rawProducts = await query(
-            `SELECT p.product_id, p.name, p.category_id, c.category_name, 
+            `SELECT p.product_id, p.name, p.category_id, c.category_name,
                     p.selling_price, p.stock_quantity, p.reorder_level, p.is_active
              FROM product p
              JOIN category c ON p.category_id = c.category_id
              ORDER BY p.name ASC`
         );
 
-        // Apply search, category/status filters, and sorting
         let processed = DsaSearchEngine.search(rawProducts, search);
 
         processed = DsaSearchEngine.filter(processed, {
@@ -46,11 +38,10 @@ router.get('/', authenticateToken, async (req, res) => {
     }
 });
 
-// GET /api/products/:id - Single product details
 router.get('/:id', authenticateToken, async (req, res) => {
     try {
         const products = await query(
-            `SELECT p.product_id, p.name, p.category_id, c.category_name, 
+            `SELECT p.product_id, p.name, p.category_id, c.category_name,
                     p.selling_price, p.stock_quantity, p.reorder_level, p.is_active
              FROM product p
              JOIN category c ON p.category_id = c.category_id
@@ -69,12 +60,10 @@ router.get('/:id', authenticateToken, async (req, res) => {
     }
 });
 
-// POST /api/products - Create product (INVENTORY_STAFF & STORE_MANAGER)
 router.post('/', authenticateToken, requireRole(['INVENTORY_STAFF', 'STORE_MANAGER']), async (req, res) => {
     try {
         const { product_id, name, category_id, selling_price, stock_quantity = 0, reorder_level = 0 } = req.body;
 
-        // Validations
         if (!product_id || product_id.trim() === '') {
             return res.status(400).json({ success: false, message: "Product ID is required." });
         }
@@ -102,13 +91,11 @@ router.post('/', authenticateToken, requireRole(['INVENTORY_STAFF', 'STORE_MANAG
 
         const cleanId = product_id.trim().toUpperCase();
 
-        // Check duplicate product_id
         const existing = await query(`SELECT product_id FROM product WHERE product_id = $1`, [cleanId]);
         if (existing.length > 0) {
             return res.status(400).json({ success: false, message: "A product with this ID already exists." });
         }
 
-        // Verify category exists
         const cats = await query(`SELECT category_id FROM category WHERE category_id = $1`, [category_id]);
         if (cats.length === 0) {
             return res.status(400).json({ success: false, message: "Selected category does not exist." });
@@ -138,7 +125,6 @@ router.post('/', authenticateToken, requireRole(['INVENTORY_STAFF', 'STORE_MANAG
     }
 });
 
-// PUT /api/products/:id - Update product
 router.put('/:id', authenticateToken, requireRole(['INVENTORY_STAFF', 'STORE_MANAGER']), async (req, res) => {
     try {
         const productId = req.params.id;
@@ -158,13 +144,11 @@ router.put('/:id', authenticateToken, requireRole(['INVENTORY_STAFF', 'STORE_MAN
             return res.status(400).json({ success: false, message: "Reorder level cannot be negative." });
         }
 
-        // Check existence
         const prods = await query(`SELECT product_id FROM product WHERE product_id = $1`, [productId]);
         if (prods.length === 0) {
             return res.status(404).json({ success: false, message: "Product not found. Please check the product ID or name." });
         }
 
-        // Verify category exists
         if (!category_id) {
             return res.status(400).json({ success: false, message: "Category must be selected." });
         }
@@ -186,7 +170,6 @@ router.put('/:id', authenticateToken, requireRole(['INVENTORY_STAFF', 'STORE_MAN
     }
 });
 
-// PATCH /api/products/:id/deactivate - Deactivate or reactivate product (FR-02)
 router.patch('/:id/deactivate', authenticateToken, requireRole(['INVENTORY_STAFF', 'STORE_MANAGER']), async (req, res) => {
     try {
         const productId = req.params.id;

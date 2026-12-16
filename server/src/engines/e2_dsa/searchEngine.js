@@ -1,10 +1,5 @@
-// Product search, filtering, Merge Sort, and low-stock evaluation (E2 - DSA)
-
 export class DsaSearchEngine {
-    /**
-     * Search products by keyword (matches product_id case-insensitively or name substring)
-     * Time Complexity: O(N) where N is number of products in memory
-     */
+
     static search(products, query) {
         if (!query || query.trim() === '') {
             return products;
@@ -18,7 +13,6 @@ export class DsaSearchEngine {
             const pId = (p.product_id || '').toLowerCase();
             const pName = (p.name || '').toLowerCase();
 
-            // Product ID match or Name substring match
             if (pId === cleanQuery || pId.includes(cleanQuery) || pName.includes(cleanQuery)) {
                 results.push(p);
             }
@@ -27,9 +21,6 @@ export class DsaSearchEngine {
         return results;
     }
 
-    /**
-     * Filter products by category and active status
-     */
     static filter(products, { categoryId, status, onlyActive = true }) {
         let filtered = products;
 
@@ -51,12 +42,6 @@ export class DsaSearchEngine {
         return filtered;
     }
 
-    /**
-     * Reorder Level Evaluation Algorithm
-     * Evaluates the condition: current_stock <= reorder_level
-     * Example:
-     * Milk: Current stock = 8, Reorder level = 15. Since 8 <= 15 -> Low Stock.
-     */
     static identifyLowStock(products) {
         const lowStockList = [];
 
@@ -65,7 +50,6 @@ export class DsaSearchEngine {
             const currentStock = Number(product.stock_quantity);
             const reorderThreshold = Number(product.reorder_level);
 
-            // Reorder condition: stock_quantity <= reorder_level
             if (currentStock <= reorderThreshold) {
                 lowStockList.push({
                     ...product,
@@ -77,15 +61,9 @@ export class DsaSearchEngine {
             }
         }
 
-        // Sort by priority: highest deficit and lowest current stock first
         return this.mergeSort(lowStockList, 'stock_quantity', 'asc');
     }
 
-    /**
-     * Merge Sort Algorithm for deterministic, stable sorting of product lists
-     * Time Complexity: O(N log N)
-     * Space Complexity: O(N)
-     */
     static mergeSort(array, key = 'name', direction = 'asc') {
         if (!array || array.length <= 1) {
             return array || [];

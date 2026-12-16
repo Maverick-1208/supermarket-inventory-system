@@ -34,9 +34,9 @@ export default function LoginPage({ onLoginSuccess }) {
 
   return (
     <div className="login-split">
-      {/* Left Brand / Store Operations Panel */}
+
       <div className="login-brand-panel">
-        {/* Top Wordmark */}
+
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <div style={{
             width: 40,
@@ -60,7 +60,6 @@ export default function LoginPage({ onLoginSuccess }) {
           </div>
         </div>
 
-        {/* Middle Operational Summary */}
         <div style={{ maxWidth: 440, margin: '48px 0' }}>
           <h1 style={{
             fontSize: '2.15rem',
@@ -127,7 +126,6 @@ export default function LoginPage({ onLoginSuccess }) {
           </div>
         </div>
 
-        {/* Bottom Store Meta */}
         <div style={{
           display: 'flex',
           alignItems: 'center',
@@ -142,10 +140,9 @@ export default function LoginPage({ onLoginSuccess }) {
         </div>
       </div>
 
-      {/* Right Sign-In Panel */}
       <div className="login-form-panel">
         <div style={{ width: '100%', maxWidth: 380 }}>
-          {/* Mobile-only compact brand header */}
+
           <div className="login-mobile-brand">
             <Store size={22} color="#059669" />
             <span style={{ fontWeight: 700, fontSize: '1.15rem', color: '#0f172a' }}>FreshMart</span>

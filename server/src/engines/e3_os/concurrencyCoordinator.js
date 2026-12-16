@@ -1,5 +1,3 @@
-// Per-product async mutex coordinator to prevent concurrent overselling (E3 - OS)
-
 class AsyncLock {
     constructor() {
         this.locked = false;
@@ -32,9 +30,6 @@ export class ConcurrencyCoordinator {
     static globalLock = new AsyncLock();
     static coordinationLog = [];
 
-    /**
-     * Get or create a dedicated lock for a specific product ID
-     */
     static getLock(productId) {
         if (!this.productLocks.has(productId)) {
             this.productLocks.set(productId, new AsyncLock());
@@ -42,9 +37,6 @@ export class ConcurrencyCoordinator {
         return this.productLocks.get(productId);
     }
 
-    /**
-     * Log concurrency event for academic demonstration
-     */
     static logEvent(type, details) {
         const entry = {
             timestamp: new Date().toISOString(),
@@ -57,13 +49,8 @@ export class ConcurrencyCoordinator {
         }
     }
 
-    /**
-     * Coordinate execution of a stock-changing critical section.
-     * Takes an array of product IDs involved in the transaction.
-     * Locks are acquired in lexicographical order to prevent deadlocks.
-     */
     static async executeInCriticalSection(productIds, taskName, criticalOperation) {
-        // Normalize and sort product IDs to prevent deadlock between intersecting bills
+
         const uniqueSortedIds = [...new Set(productIds)].sort();
         const startTime = Date.now();
 
@@ -76,7 +63,6 @@ export class ConcurrencyCoordinator {
             }))
         });
 
-        // Acquire mutual exclusion locks sequentially
         for (const pId of uniqueSortedIds) {
             const lock = this.getLock(pId);
             await lock.acquire();
@@ -90,9 +76,9 @@ export class ConcurrencyCoordinator {
         });
 
         try {
-            // Execute the atomic DBMS operation inside the mutually exclusive critical section
+
             const result = await criticalOperation();
-            
+
             this.logEvent('CRITICAL_SECTION_SUCCESS', {
                 task: taskName,
                 products: uniqueSortedIds,
@@ -108,7 +94,7 @@ export class ConcurrencyCoordinator {
             });
             throw error;
         } finally {
-            // Release locks in reverse order
+
             for (let i = uniqueSortedIds.length - 1; i >= 0; i--) {
                 const pId = uniqueSortedIds[i];
                 const lock = this.getLock(pId);
@@ -122,9 +108,6 @@ export class ConcurrencyCoordinator {
         }
     }
 
-    /**
-     * Expose coordination telemetry for the web dashboard (Naina / E4)
-     */
     static getTelemetry() {
         const activeLocks = [];
         for (const [id, lock] of this.productLocks.entries()) {

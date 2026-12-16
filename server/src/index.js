@@ -1,5 +1,3 @@
-// Express API server entry point for FreshMart Supermarket Inventory System
-
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
@@ -17,11 +15,9 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// Middleware
 app.use(cors());
 app.use(express.json());
 
-// API Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/categories', categoryRoutes);
@@ -30,7 +26,6 @@ app.use('/api/sales', saleRoutes);
 app.use('/api/inventory', inventoryRoutes);
 app.use('/api/reports', reportRoutes);
 
-// Health check endpoint
 app.get('/api/health', (req, res) => {
     res.json({
         status: 'UP',
@@ -45,12 +40,10 @@ app.get('/api/health', (req, res) => {
     });
 });
 
-// Central 404 handler
 app.use((req, res) => {
     res.status(404).json({ success: false, message: `Route not found: ${req.method} ${req.originalUrl}` });
 });
 
-// Central Error Handler
 app.use((err, req, res, next) => {
     console.error("Unhandled server error:", err);
     res.status(500).json({

@@ -1,9 +1,9 @@
 import React from 'react';
-import { 
-  ShoppingCart, 
-  Package, 
-  LogOut, 
-  Store, 
+import {
+  ShoppingCart,
+  Package,
+  LogOut,
+  Store,
   ShieldCheck
 } from 'lucide-react';
 
@@ -40,7 +40,7 @@ export default function Navbar({ currentUser, onLogout }) {
         alignItems: 'center',
         justifyContent: 'space-between'
       }}>
-        {/* Brand & System Title */}
+
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <div style={{
             width: 38,
@@ -64,7 +64,6 @@ export default function Navbar({ currentUser, onLogout }) {
           </div>
         </div>
 
-        {/* Active Staff Session & Logout */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
           <div style={{ textAlign: 'right' }}>
             <div style={{ fontSize: '0.875rem', fontWeight: 600, color: '#0f172a' }}>
