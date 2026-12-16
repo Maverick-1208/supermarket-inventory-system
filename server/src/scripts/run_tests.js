@@ -56,7 +56,7 @@ async function runTests() {
 
         const cashierLogin = await req('/auth/login', {
             method: 'POST',
-            body: JSON.stringify({ username: 'cashier', password: 'cashier123' })
+            body: JSON.stringify({ username: 'cashier1', password: 'cashier123' })
         });
         const cashierToken = cashierLogin.data.token;
 

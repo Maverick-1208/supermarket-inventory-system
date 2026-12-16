@@ -219,7 +219,6 @@ async function initDB() {
         const users = [
             { username: 'manager', pass: 'manager123', role: 'STORE_MANAGER' },
             { username: 'inventory', pass: 'inventory123', role: 'INVENTORY_STAFF' },
-            { username: 'cashier', pass: 'cashier123', role: 'CASHIER' },
             { username: 'cashier1', pass: 'cashier123', role: 'CASHIER' },
             { username: 'cashier2', pass: 'cashier123', role: 'CASHIER' },
             { username: 'cashier3', pass: 'cashier123', role: 'CASHIER' }
@@ -288,12 +287,12 @@ async function initDB() {
 
         console.log('Seeding sample counter sales history...');
         const sampleBills = [
-            { billRef: 'BILL-20261207-101', idx: 15, qty: 2 },
-            { billRef: 'BILL-20261207-101', idx: 90, qty: 1 },
-            { billRef: 'BILL-20261208-102', idx: 45, qty: 3 },
-            { billRef: 'BILL-20261208-102', idx: 150, qty: 2 },
-            { billRef: 'BILL-20261209-103', idx: 60, qty: 1 },
-            { billRef: 'BILL-20261209-103', idx: 105, qty: 2 }
+            { billRef: 'BILL-20261207-101', idx: 15, qty: 2, cashier: 'cashier1' },
+            { billRef: 'BILL-20261207-101', idx: 90, qty: 1, cashier: 'cashier1' },
+            { billRef: 'BILL-20261208-102', idx: 45, qty: 3, cashier: 'cashier2' },
+            { billRef: 'BILL-20261208-102', idx: 150, qty: 2, cashier: 'cashier2' },
+            { billRef: 'BILL-20261209-103', idx: 60, qty: 1, cashier: 'cashier3' },
+            { billRef: 'BILL-20261209-103', idx: 105, qty: 2, cashier: 'cashier3' }
         ];
 
         for (const sb of sampleBills) {
@@ -301,7 +300,7 @@ async function initDB() {
             await client.query(
                 `INSERT INTO sale (product_id, cashier_id, quantity_sold, selling_price, sale_date, bill_reference)
                  VALUES ($1, $2, $3, $4, NOW() - INTERVAL '1 day', $5)`,
-                [prod.product_id, userMap['cashier'], sb.qty, prod.selling_price, sb.billRef]
+                [prod.product_id, userMap[sb.cashier], sb.qty, prod.selling_price, sb.billRef]
             );
         }
 
