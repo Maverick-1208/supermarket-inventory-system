@@ -219,7 +219,10 @@ async function initDB() {
         const users = [
             { username: 'manager', pass: 'manager123', role: 'STORE_MANAGER' },
             { username: 'inventory', pass: 'inventory123', role: 'INVENTORY_STAFF' },
-            { username: 'cashier', pass: 'cashier123', role: 'CASHIER' }
+            { username: 'cashier', pass: 'cashier123', role: 'CASHIER' },
+            { username: 'cashier1', pass: 'cashier123', role: 'CASHIER' },
+            { username: 'cashier2', pass: 'cashier123', role: 'CASHIER' },
+            { username: 'cashier3', pass: 'cashier123', role: 'CASHIER' }
         ];
 
         for (const u of users) {

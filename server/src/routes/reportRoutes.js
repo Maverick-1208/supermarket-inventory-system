@@ -76,6 +76,18 @@ router.get('/summary', authenticateToken, async (req, res) => {
             ORDER BY s.sale_date DESC LIMIT 5
         `);
 
+        const cashierPerformance = await query(`
+            SELECT u.user_id, u.username AS cashier_name,
+                   COUNT(DISTINCT s.bill_reference) AS bills_count,
+                   COALESCE(SUM(s.quantity_sold), 0) AS units_sold,
+                   COALESCE(SUM(s.quantity_sold * s.selling_price), 0) AS total_revenue
+            FROM "user" u
+            LEFT JOIN sale s ON u.user_id = s.cashier_id
+            WHERE u.role = 'CASHIER'
+            GROUP BY u.user_id, u.username
+            ORDER BY total_revenue DESC, u.username ASC
+        `);
+
         return res.json({
             success: true,
             summary: {
@@ -97,7 +109,8 @@ router.get('/summary', authenticateToken, async (req, res) => {
             categoryInventory,
             salesByCategory,
             recentPurchases,
-            recentSales
+            recentSales,
+            cashierPerformance
         });
     } catch (error) {
         console.error("Dashboard summary error:", error);

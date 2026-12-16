@@ -32,6 +32,7 @@ export default function ManagerHome({ currentUser, onLogout }) {
   const [salesByCategory, setSalesByCategory] = useState([]);
   const [recentPurchases, setRecentPurchases] = useState([]);
   const [recentSales, setRecentSales] = useState([]);
+  const [cashierPerformance, setCashierPerformance] = useState([]);
   const [reportData, setReportData] = useState([]);
   const [reportMeta, setReportMeta] = useState({});
   const [loading, setLoading] = useState(false);
@@ -61,6 +62,7 @@ export default function ManagerHome({ currentUser, onLogout }) {
       setSalesByCategory(res.salesByCategory || []);
       setRecentPurchases(res.recentPurchases || []);
       setRecentSales(res.recentSales || []);
+      setCashierPerformance(res.cashierPerformance || []);
     } catch (err) {
       setErrorMsg('Failed to load dashboard summary: ' + err.message);
     } finally {
@@ -420,6 +422,49 @@ export default function ManagerHome({ currentUser, onLogout }) {
                 </div>
               </div>
             </div>
+
+            {cashierPerformance.length > 0 && (
+              <div className="card" style={{ marginBottom: 20 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 10 }}>
+                  <div>
+                    <h3 style={{ fontSize: '0.96rem', fontWeight: 700, color: '#0f172a' }}>
+                      Cashier Counters Overview
+                    </h3>
+                    <p style={{ fontSize: '0.8rem', color: '#64748b' }}>
+                      Live billing totals across all active supermarket cashier accounts.
+                    </p>
+                  </div>
+                  <span className="badge badge-info tabular-nums">{cashierPerformance.length} counters</span>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 12 }}>
+                  {cashierPerformance.map((c) => (
+                    <div
+                      key={c.user_id}
+                      style={{
+                        padding: '12px 14px',
+                        borderRadius: 10,
+                        background: '#f8fafc',
+                        border: '1px solid #e7ebef',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 4
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <span style={{ fontWeight: 700, fontSize: '0.9rem', color: '#0f172a' }}>{c.cashier_name}</span>
+                        <span className="badge badge-cashier tabular-nums">{c.bills_count} bills</span>
+                      </div>
+                      <div className="tabular-nums" style={{ fontSize: '1.08rem', fontWeight: 700, color: '#0f766e', marginTop: 2 }}>
+                        ₹{Number(c.total_revenue || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                      </div>
+                      <div className="tabular-nums" style={{ fontSize: '0.76rem', color: '#64748b' }}>
+                        {c.units_sold} units sold
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div className="grid-2">
               <div className="card">

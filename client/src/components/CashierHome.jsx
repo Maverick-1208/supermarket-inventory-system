@@ -410,7 +410,7 @@ export default function CashierHome({ currentUser, onLogout }) {
 
         <div className="card" style={{ padding: 0, overflow: 'hidden', position: 'sticky', top: 88 }}>
           <div style={{
-            background: '#0f172a',
+            background: '#112824',
             color: '#ffffff',
             padding: '16px 20px',
             display: 'flex',
@@ -418,13 +418,13 @@ export default function CashierHome({ currentUser, onLogout }) {
             justifyContent: 'space-between'
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <ShoppingCart size={19} color="#34d399" />
+              <ShoppingCart size={19} color="#2dd4bf" />
               <div>
                 <h3 style={{ fontSize: '1rem', fontWeight: 700, color: '#ffffff', margin: 0 }}>
                   Current Bill Summary
                 </h3>
-                <span className="tabular-nums" style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
-                  {cart.reduce((s, i) => s + i.quantitySold, 0)} units across {cart.length} {cart.length === 1 ? 'item' : 'items'}
+                <span className="tabular-nums" style={{ fontSize: '0.75rem', color: '#99f6e4' }}>
+                  Counter: {currentUser?.username} | {cart.reduce((s, i) => s + i.quantitySold, 0)} units ({cart.length} {cart.length === 1 ? 'item' : 'items'})
                 </span>
               </div>
             </div>
